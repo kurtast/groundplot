@@ -49,7 +49,7 @@ const notices=[...document.querySelectorAll('#notices .notice')].map(n=>n.textCo
 assert(saved===null&&notices.includes('add photos or draw on the map'),'empty save refused with a clearer message');
 
 /* ---- text labels grow down, not across ---- */
-assert(css.includes('white-space:normal;width:max-content;max-width:230px'),'diagram labels wrap at ~230px instead of one endless line');
+assert(css.includes('white-space:pre-line;width:max-content;max-width:230px'),'diagram labels wrap at ~230px by default (and honour manual line breaks)');
 assert(!css.includes('font-size:16px;white-space:nowrap'),'old nowrap rule gone');
 
 /* ---- taller map option ---- */

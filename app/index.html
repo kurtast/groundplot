@@ -221,6 +221,8 @@ main{max-width:1080px;margin:0 auto;padding:16px}
 #pathBtn svg{display:block}
 #pathBtn.on{background:#26323B}
 #pathBtn.on svg path,#pathBtn.on svg circle{stroke:#fff}
+.ray-tip{background:none;border:none}
+.ray-tip span{display:inline-block}
 .loc-dot{background:none;border:none}
 .loc-dot span{
   display:block;width:16px;height:16px;border-radius:50%;
@@ -359,6 +361,12 @@ tr.no-rep .fname{text-decoration:line-through}
   border-radius:3px;padding:5px 7px;cursor:pointer;
 }
 .grp-pop button.gp-split{border-color:var(--ink-faint);color:var(--ink-soft)}
+#proXfer{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#proXfer[hidden]{display:none}
+#xferBox[hidden]{display:none}
+#xferQR{background:#fff;display:inline-block;padding:10px;margin:8px 8px 4px 0;border:1px solid var(--line)}
+#xferQR:empty{display:none}
+#xferLink{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-soft);margin:6px 0;user-select:all}
 .sp-btns{display:flex;gap:6px;margin-top:7px}
 .sp-btns button{flex:1;font-family:var(--head);font-weight:600;font-size:12px;padding:6px 0;
   background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer}
@@ -463,9 +471,15 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .fig-txt span{
   display:inline-block;transform:translate(-50%,-50%);
   font-family:var(--head);font-weight:700;font-size:16px;
-  white-space:normal;width:max-content;max-width:230px;text-align:center;line-height:1.25;
+  white-space:pre-line;width:max-content;max-width:230px;text-align:center;line-height:1.25;
   text-shadow:0 1px 3px rgba(20,28,34,.9),0 -1px 3px rgba(20,28,34,.9),1px 0 3px rgba(20,28,34,.9),-1px 0 3px rgba(20,28,34,.9);
 }
+#txtModal{position:fixed;inset:0;background:rgba(15,20,24,.6);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px}
+#txtModal[hidden]{display:none}
+#txtModal textarea{width:100%;font-family:var(--sans);font-size:15px;padding:8px;border:1px solid var(--line);border-radius:3px}
+#txtModal textarea:focus{outline:none;border-color:var(--orange)}
+#txtSize{width:100%}
+.txtw.on{border-color:var(--orange);background:#FFF4EC}
 .fig-txt.sel span{outline:2px dashed #fff;outline-offset:3px;cursor:move}
 .fig-ico{background:none;border:none}
 .fig-ico span{
@@ -756,6 +770,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="mapHBtn" class="btn" type="button">Map height: normal</button>
         <button id="coordBtn" class="btn" type="button">Coords: lat/long</button>
         <button id="grpBtn" class="btn" type="button">Grouping: 5 m</button>
+        <button id="rayBtn" class="btn" type="button">Facing rays: on</button>
       </div>
     </div>
     <div class="menu-wrap">
@@ -1073,6 +1088,40 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <span class="spacer"></span>
       <button id="proClose" class="btn" type="button">Close</button>
     </div>
+    <div id="proXfer" hidden>
+      <div class="fld">This device is licensed — move Pro to your phone or desktop</div>
+      <div class="pro-row" style="gap:6px;flex-wrap:wrap">
+        <button id="xferBtn" class="btn" type="button">Show transfer code</button>
+        <button id="copyKeyBtn" class="btn" type="button">Copy key</button>
+      </div>
+      <div id="xferBox" hidden>
+        <div id="xferQR"></div>
+        <div id="xferLink"></div>
+        <div class="fld">Scan with the other device's camera — or open the link there — and Pro activates itself. Same key, same one-per-person license.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- diagram label editor -->
+<div id="txtModal" class="no-print" hidden>
+  <div class="pro-card">
+    <h3>DIAGRAM LABEL</h3>
+    <textarea id="txtInput" rows="3" placeholder="e.g. Steep and rough — watch for pooling&#10;(Enter makes a new line)"></textarea>
+    <div class="fld">Text size — <span id="txtSizeVal">16 px</span></div>
+    <input id="txtSize" type="range" min="10" max="120" step="2" value="16">
+    <div class="fld">Box width — text wraps to the next line</div>
+    <div class="pro-row" style="gap:6px;flex-wrap:wrap">
+      <button class="btn txtw" data-w="150" type="button">Narrow</button>
+      <button class="btn txtw" data-w="240" type="button">Medium</button>
+      <button class="btn txtw" data-w="400" type="button">Wide</button>
+      <button class="btn txtw" data-w="0" type="button">No wrap</button>
+    </div>
+    <div class="pro-row">
+      <button id="txtOK" class="btn primary" type="button">OK</button>
+      <span class="spacer"></span>
+      <button id="txtCancel" class="btn" type="button">Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -1247,6 +1296,7 @@ function buildMap(){
   if(isPlanMode()){
     /* site plan / floor plan: simple pixel CRS, image overlay */
     map=L.map('map',{crs:L.CRS.Simple, minZoom:-4, zoomControl:true});
+    map.on('zoomend',updateRays);
     const b=[[0,0],[planImage.h,planImage.w]];
     L.imageOverlay(planImage.url,b).addTo(map);
     map.fitBounds(b);
@@ -1259,6 +1309,7 @@ function buildMap(){
     const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       {maxZoom:19, attribution:'© OpenStreetMap contributors'});
     satLayer.addTo(map); labelLayer.addTo(map);
+    map.on('zoomend',updateRays);
     L.control.layers({'Satellite (Esri)':satLayer,'Street (OSM)':osm},{'Place labels':labelLayer},
       {position:'topleft', collapsed:true}).addTo(map);
     map.on('baselayerchange',e=>{
@@ -1340,6 +1391,50 @@ function nearAnotherStation(p){
     return d<=TH;
   });
 }
+/* thin arrows along each station's bearing — a constant ~45px on screen,
+   so tightly packed pins still read clearly ("who is looking where") */
+let rayLayer=null;
+function raysOn(){ try{return localStorage.getItem('gp_rays')!=='0';}catch(_){return true;} }
+function updateRayBtn(){ const b=$('rayBtn'); if(b)b.textContent='Facing rays: '+(raysOn()?'on':'off'); }
+function rayEnd(pos,brg,d){
+  if(isPlanMode()){
+    const r=brg*Math.PI/180;
+    return {lat:pos.lat+d*Math.cos(r), lng:pos.lng+d*Math.sin(r)};
+  }
+  const r=brg*Math.PI/180;
+  return {lat:pos.lat+(d*Math.cos(r))/111320,
+          lng:pos.lng+(d*Math.sin(r))/(111320*Math.cos(pos.lat*Math.PI/180))};
+}
+function rayLenUnits(){
+  /* 45 screen px converted to map units at the current zoom */
+  if(!map)return 0;
+  const c=map.getCenter();
+  const p=map.latLngToContainerPoint(c);
+  const q=map.containerPointToLatLng([p.x+45,p.y]);
+  if(isPlanMode())return Math.hypot(q.lat-c.lat,q.lng-c.lng);
+  return map.distance(c,q);
+}
+function updateRays(){
+  if(rayLayer&&map){try{map.removeLayer(rayLayer);}catch(_){}}
+  rayLayer=null;
+  updateRayBtn();
+  if(!map||!window.L||!raysOn())return;
+  const d=rayLenUnits(); if(!d)return;
+  const items=[];
+  photos.forEach(p=>{
+    if(p.bearing==null)return;
+    const pos=(p.clusterSize>1&&p.clusterCenter)?p.clusterCenter:getPos(p);
+    if(!pos)return;
+    const e=rayEnd(pos,p.bearing,d);
+    items.push(L.polyline([[pos.lat,pos.lng],[e.lat,e.lng]],
+      {color:'#F25C05',weight:2.5,opacity:.95,interactive:false}));
+    items.push(L.marker([e.lat,e.lng],{interactive:false,keyboard:false,
+      icon:L.divIcon({className:'ray-tip',iconSize:[0,0],
+        html:'<span style="transform:translate(-50%,-50%) rotate('+Math.round(p.bearing)+'deg)">'
+          +'<svg viewBox="0 0 14 14" width="14" height="14"><path d="M7 1 L11.5 10 L7 7.6 L2.5 10 Z" fill="#F25C05"/></svg></span>'})}));
+  });
+  if(items.length)rayLayer=L.layerGroup(items).addTo(map);
+}
 function refreshClustersAndMarkers(){
   computeClusters();
   photos.forEach(p=>{
@@ -1347,6 +1442,7 @@ function refreshClustersAndMarkers(){
     addMarker(p);
   });
   updateTrackLine();
+  updateRays();
 }
 
 /* station marker SVG */
@@ -3357,9 +3453,28 @@ function buildIconRows(){
     });
   });
 }
+let txtEd={cb:null};
+function openTxtEditor(shape,cb){
+  txtEd={cb:cb, w:shape&&shape.w!=null?shape.w:240};
+  $('txtInput').value=shape?(shape.text||''):'';
+  const sz=shape&&shape.size?shape.size:16;
+  $('txtSize').value=sz; $('txtSizeVal').textContent=sz+' px';
+  document.querySelectorAll('.txtw').forEach(b=>b.classList.toggle('on',Number(b.dataset.w)===txtEd.w));
+  $('txtModal').hidden=false;
+  setTimeout(()=>{try{$('txtInput').focus();}catch(_){}},60);
+}
+function closeTxtEditor(commit){
+  const cb=txtEd.cb; txtEd.cb=null;
+  $('txtModal').hidden=true;
+  if(commit&&cb)cb({text:$('txtInput').value.replace(/\s+$/,''),
+                    size:Math.max(10,Math.min(120,Number($('txtSize').value)||16)),
+                    w:txtEd.w});
+}
 function figTxtIcon(s,seld){
+  const w=s.w!=null?s.w:230;
+  const wcss=w>0?('max-width:'+Math.max(60,Math.min(700,w))+'px'):'max-width:none;white-space:nowrap';
   return L.divIcon({className:'fig-txt'+(seld?' sel':''), iconSize:null,
-    html:'<span style="color:'+sanColor(s.color)+';font-size:'+Math.max(8,Math.min(300,sanNum(s.size,16)))+'px">'+esc(s.text||'')+'</span>'});
+    html:'<span style="color:'+sanColor(s.color)+';font-size:'+Math.max(8,Math.min(300,sanNum(s.size,16)))+'px;'+wcss+'">'+esc(s.text||'')+'</span>'});
 }
 function figIcoIcon(s,seld){
   const px=s.size||26;
@@ -3550,12 +3665,11 @@ function renderFigAnn(){
       if(!fig.on)return;
       L.DomEvent.stop(e);
       if(fig.sel===i&&s.type==='text'){ /* second tap on a selected label = edit it */
-        const t=prompt('Edit label:',s.text||'');
-        if(t!=null){
-          if(t.trim())s.text=t.trim();
+        openTxtEditor(s,v=>{
+          if(v.text.trim()){ s.text=v.text; s.size=v.size; s.w=v.w; }
           else{figAnn.splice(i,1);fig.sel=-1;$('figDel').disabled=true;$('figDup').disabled=true;}
           renderFigAnn(); scheduleAutosave(); figCommit();
-        }
+        });
         return;
       }
       fig.sel=i; $('figDel').disabled=false; $('figDup').disabled=false;
@@ -3675,11 +3789,13 @@ function figDown(ev){
     return;
   }
   if(fig.tool==='text'){
-    const t=prompt('Diagram label:');
-    if(t&&t.trim()){
-      figAnn.push({mode:figMode(),type:'text',color:fig.color,a:{lat:ll.lat,lng:ll.lng},text:t.trim(),size:16});
-      renderFigAnn(); scheduleAutosave(); figCommit();
-    }
+    openTxtEditor(null,v=>{
+      if(v.text.trim()){
+        figAnn.push({mode:figMode(),type:'text',color:fig.color,a:{lat:ll.lat,lng:ll.lng},
+                     text:v.text,size:v.size,w:v.w});
+        renderFigAnn(); scheduleAutosave(); figCommit();
+      }
+    });
     figSetTool('pan'); /* one label per arm — stray taps stop prompting */
     return;
   }
@@ -3743,6 +3859,7 @@ function sanitizeShape(sh){
   if(sh.b&&typeof sh.b==='object')o.b={lat:sanNum(sh.b.lat,0),lng:sanNum(sh.b.lng,0)};
   if(sh.r!=null)o.r=Math.max(0,sanNum(sh.r,0));
   if(sh.size!=null)o.size=Math.max(8,Math.min(300,sanNum(sh.size,16)));
+  if(sh.w!=null)o.w=Math.max(0,Math.min(700,sanNum(sh.w,0)));
   if(sh.type==='text')o.text=String(sh.text==null?'':sh.text).slice(0,300);
   if(sh.type==='icon')o.icon=Object.prototype.hasOwnProperty.call(FIG_ICONS,sh.icon)?sh.icon:'hazard';
   if(sh.type==='polygon'){
@@ -4197,12 +4314,64 @@ function tplDeleteSelected(){
   putTemplates(getTemplates().filter(x=>x.name!==name));
   refreshTplSel();
 }
+function storedProKey(){
+  try{
+    const k=localStorage.getItem('sl_license')||'';
+    if(!k)return null;
+    return k.indexOf('GR:')===0?k.slice(3):k;
+  }catch(_){return null;}
+}
+function updateXferUI(){
+  const x=$('proXfer'); if(!x)return;
+  x.hidden=!(isPro()&&storedProKey());
+}
+function transferURL(){
+  const k=storedProKey(); if(!k)return null;
+  return location.origin+location.pathname+'#key='+encodeURIComponent(k);
+}
+function showTransfer(){
+  const url=transferURL(); if(!url)return;
+  $('xferBox').hidden=false;
+  $('xferLink').textContent=url;
+  const qr=$('xferQR'); qr.textContent='';
+  const draw=()=>{ try{ new QRCode(qr,{text:url,width:180,height:180}); }catch(_){}}
+  if(window.QRCode){ draw(); return; }
+  /* lazy-load the QR library only when someone actually transfers */
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload=draw;
+  s.onerror=()=>{ /* no QR — the link text above still works */ };
+  document.head.appendChild(s);
+}
+async function copyProKey(){
+  const k=storedProKey(); if(!k)return;
+  try{
+    await navigator.clipboard.writeText(k);
+    notice('License key copied — paste it into GroundPlot on the other device.');
+  }catch(_){
+    prompt('Copy your license key:',k);
+  }
+}
+/* opened via a transfer link? activate silently and scrub the key from the URL */
+function activateFromHash(){
+  let k=null;
+  try{
+    const m=(location.hash||'').match(/[#&]key=([^&]+)/);
+    if(m)k=decodeURIComponent(m[1]).trim();
+  }catch(_){}
+  if(!k)return;
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){}
+  if(isPro()){ notice('Pro is already active on this device.'); return; }
+  $('proKey').value=k;
+  activateKey();
+}
 async function activateKey(){
   const k=$('proKey').value.trim();
   if(!k)return;
   const done=()=>{
     $('proModal').hidden=true;
     applyLicenseUI();
+    updateXferUI();
     notice('Pro activated — watermark removed, branding, photo sheets and all exports unlocked. Thank you!');
   };
   if(validateKey(k)){ /* GP- keys validate offline */
@@ -4938,6 +5107,13 @@ function buildPhotoSheets(){
   $('projSave').addEventListener('click',saveDeviceProject);
   $('projClose').addEventListener('click',()=>{ $('projModal').hidden=true; });
 
+  $('rayBtn').addEventListener('click',()=>{
+    try{localStorage.setItem('gp_rays',raysOn()?'0':'1');}catch(_){}
+    updateRays();
+    notice(raysOn()
+      ?'Facing rays on — a thin arrow shows each station\u2019s camera direction, even when pins crowd together.'
+      :'Facing rays off — the wedge on each pin still shows direction.');
+  });
   $('grpBtn').addEventListener('click',()=>{
     const order=['off','3','5','10'];
     const next=order[(order.indexOf(clusterSetting())+1)%order.length];
@@ -5006,7 +5182,16 @@ function buildPhotoSheets(){
   $('logoBtn').addEventListener('click',()=>{ if(proGate())$('logoInput').click(); });
   $('logoInput').addEventListener('change',()=>{
     const f=$('logoInput').files[0]; if(f)onLogoFile(f); $('logoInput').value='';});
-  $('proBtn').addEventListener('click',()=>{ $('proModal').hidden=false; });
+  $('proBtn').addEventListener('click',()=>{ updateXferUI(); $('xferBox').hidden=true; $('proModal').hidden=false; });
+  $('xferBtn').addEventListener('click',showTransfer);
+  $('txtOK').addEventListener('click',()=>closeTxtEditor(true));
+  $('txtCancel').addEventListener('click',()=>closeTxtEditor(false));
+  $('txtSize').addEventListener('input',()=>{$('txtSizeVal').textContent=$('txtSize').value+' px';});
+  document.querySelectorAll('.txtw').forEach(b=>b.addEventListener('click',()=>{
+    txtEd.w=Number(b.dataset.w);
+    document.querySelectorAll('.txtw').forEach(x=>x.classList.toggle('on',x===b));
+  }));
+  $('copyKeyBtn').addEventListener('click',copyProKey);
   $('proActivate').addEventListener('click',activateKey);
   $('proClose').addEventListener('click',()=>{ $('proModal').hidden=true; });
   $('proBuy').href=PURCHASE_URL;
@@ -5132,6 +5317,8 @@ function buildPhotoSheets(){
 
   /* license + branding + session restore */
   applyLicenseUI();
+  updateXferUI();
+  activateFromHash();
   updatePlanButtons();
   tryRestoreAutosave();
   document.addEventListener('visibilitychange',()=>{
