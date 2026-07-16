@@ -1,0 +1,21 @@
+{
+  "name": "groundplot",
+  "version": "1.2.4",
+  "description": "Photo location plans, straight from the field — client-side PWA for environmental field documentation",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "author": "Kurt Pettersen",
+  "homepage": "https://groundplot.ca",
+  "scripts": {
+    "pretest": "node tests/get-libs.mjs",
+    "test": "node tests/run-all.mjs",
+    "serve": "npx serve app"
+  },
+  "devDependencies": {
+    "exifr": "^7.1.3",
+    "fake-indexeddb": "^6.0.0",
+    "jsdom": "^24.0.0",
+    "jszip": "^3.10.1",
+    "leaflet": "^1.9.4"
+  }
+}
