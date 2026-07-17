@@ -379,6 +379,13 @@ tr.no-rep .fname{text-decoration:line-through}
 #xferQR{background:#fff;display:inline-block;padding:10px;margin:8px 8px 4px 0;border:1px solid var(--line)}
 #xferQR:empty{display:none}
 #xferLink{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-soft);margin:6px 0;user-select:all}
+.dir-g{display:inline-flex;vertical-align:-3px}
+.dir-g svg{display:block}
+.stn-pop .d-dir{display:flex;align-items:center;gap:5px;margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.gp-dir{display:inline-flex;align-items:center;gap:3px;margin-left:6px}
+.gp-dir i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-soft)}
+.gp-move{float:right;font-family:var(--head);font-weight:600;font-size:11px;padding:3px 8px;background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer;margin-left:8px}
+.gp-move:active{background:var(--orange);color:#fff}
 .sp-btns{display:flex;gap:6px;margin-top:7px}
 .sp-btns button{flex:1;font-family:var(--head);font-weight:600;font-size:12px;padding:6px 0;
   background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer}
@@ -1211,7 +1218,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v38'; /* bumped in lockstep with sw.js each release */
+const GP_BUILD='groundplot-v40'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1365,7 +1372,7 @@ function buildMap(){
   if(isPlanMode()){
     /* site plan / floor plan: simple pixel CRS, image overlay */
     map=L.map('map',{crs:L.CRS.Simple, minZoom:-4, zoomControl:true});
-    map.on('zoomend',updateRays);
+    map.on('zoomend',()=>{updateRays();updateCrowding();});
     const b=[[0,0],[planImage.h,planImage.w]];
     L.imageOverlay(planImage.url,b).addTo(map);
     map.fitBounds(b);
@@ -1378,7 +1385,7 @@ function buildMap(){
     const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       {maxZoom:19, attribution:'© OpenStreetMap contributors'});
     satLayer.addTo(map); labelLayer.addTo(map);
-    map.on('zoomend',updateRays);
+    map.on('zoomend',()=>{updateRays();updateCrowding();});
     L.control.layers({'Satellite (Esri)':satLayer,'Street (OSM)':osm},{'Place labels':labelLayer},
       {position:'topleft', collapsed:true}).addTo(map);
     map.on('baselayerchange',e=>{
@@ -1483,6 +1490,23 @@ function rayLenUnits(){
   if(isPlanMode())return Math.hypot(q.lat-c.lat,q.lng-c.lng);
   return map.distance(c,q);
 }
+function updateCrowding(){
+  if(!map||!window.L)return;
+  const singles=photos.filter(p=>p.clusterSize<=1&&p.marker&&getPos(p));
+  const pts=singles.map(p=>{const q=getPos(p);return map.latLngToContainerPoint([q.lat,q.lng]);});
+  singles.forEach((p,i)=>{
+    let small=false;
+    for(let j=0;j<singles.length;j++){
+      if(j!==i&&pts[i].distanceTo(pts[j])<56){small=true;break;}
+    }
+    if(small!==!!p._small){
+      p._small=small;
+      const sz=small?44:64;
+      p.marker.setIcon(L.divIcon({className:'stn-icon', html:stationSVG(p),
+        iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}));
+    }
+  });
+}
 function updateRays(){
   if(rayLayer&&map){try{map.removeLayer(rayLayer);}catch(_){}}
   rayLayer=null;
@@ -1512,6 +1536,7 @@ function refreshClustersAndMarkers(){
   });
   updateTrackLine();
   updateRays();
+  updateCrowding();
 }
 
 /* station marker SVG */
@@ -1534,13 +1559,14 @@ function stationSVG(p){
       +'</g>'
       +'</svg>';
   }
-  return '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">'
+  const px=p._small?44:64; /* crowded pins shrink so facing rays stay readable */
+  return '<svg viewBox="0 0 64 64" width="'+px+'" height="'+px+'" aria-hidden="true">'
     +'<g class="wedge" transform="rotate('+(has?p.bearing:0)+' 32 32)"'+(has?'':' style="display:none"')+'>'
       +'<path d="M32 32 L23.5 7 A26 26 0 0 1 40.5 7 Z" fill="#F25C05" fill-opacity="0.85"/>'
       +'<line x1="32" y1="30" x2="32" y2="6" stroke="#F25C05" stroke-width="2.5"/>'
     +'</g>'
     +'<circle class="disc" cx="32" cy="32" r="13.5" fill="'+(has?'#26323B':'#7A868D')+'" stroke="#fff" stroke-width="2.5"/>'
-    +'<text x="32" y="32" dy="4.5" text-anchor="middle" font-size="'+(p.station>99?10:13)+'" font-weight="600" fill="#fff">'+p.station+'</text>'
+    +'<text x="32" y="32" dy="4.5" text-anchor="middle" font-size="'+(p.station>99?11:(p._small?15:13))+'" font-weight="600" fill="#fff">'+p.station+'</text>'
     +'</svg>';
 }
 function addMarker(p){
@@ -1550,8 +1576,9 @@ function addMarker(p){
   if(!pos)return;
   const big=p.clusterSize>1;
   const anchor=(big&&p.clusterCenter)?p.clusterCenter:pos; /* group renders as one circle */
+  const sz=big?96:(p._small?44:64);
   const icon=L.divIcon({className:'stn-icon'+(big?' stn-grp':''), html:stationSVG(p),
-    iconSize:big?[96,96]:[64,64], iconAnchor:big?[48,48]:[32,32]});
+    iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]});
   p.marker=L.marker([anchor.lat,anchor.lng],{icon, draggable:true, title:'Station '+p.station+' — '+p.name});
   const openPop=(mode)=>{
     if(fig.on||armedId!=null||scaleArm||meas.on)return;
@@ -1590,7 +1617,7 @@ function addMarker(p){
     if(p._preAnchor){
       const px=map.latLngToContainerPoint(ll)
         .distanceTo(map.latLngToContainerPoint(p._preAnchor));
-      if(px<8){ p.marker.setLatLng(p._preAnchor); p._dragSolo=false; openPop(); return; }
+      if(px<8){ p.marker.setLatLng(p._preAnchor); p._dragSolo=false; disarmMove(p); openPop(); return; }
     }
     if(big&&p.clusterCenter&&!p._dragSolo){
       /* ring drag: move the WHOLE group by the same delta */
@@ -1623,8 +1650,12 @@ function addMarker(p){
                   :('Station '+p.station+' moved.'));
     }
     p._dragSolo=false;
+    disarmMove(p); /* one armed drag only — rebuilt markers come back locked */
   });
   p.marker.addTo(markerLayer);
+  /* pins are LOCKED by default — panning a touch map used to scatter them.
+     The Move button in the station card arms exactly one drag. */
+  if(p.marker.dragging&&!p._moveArmed)p.marker.dragging.disable();
   if(big){
     const el=p.marker.getElement();
     if(el)el.addEventListener('pointerdown',e=>{
@@ -1710,6 +1741,10 @@ function groupPopupEl(members){
   const d=document.createElement('div'); d.className='grp-pop';
   const h=document.createElement('div'); h.className='gp-h';
   h.textContent='Same spot · stations '+members.map(m=>m.station).join(', ');
+  const mg=document.createElement('button'); mg.type='button'; mg.className='gp-move'; mg.textContent='Move group';
+  mg.title='Unlock the ring for one drag — all members move together';
+  mg.addEventListener('click',()=>armMove(members[0],true));
+  h.appendChild(mg);
   d.appendChild(h);
   members.forEach(m=>{
     const row=document.createElement('div'); row.className='gp-row';
@@ -1723,6 +1758,12 @@ function groupPopupEl(members){
     }
     const t=document.createElement('div'); t.className='gp-t';
     const b=document.createElement('b'); b.textContent='STN '+m.station;
+    if(m.bearing!=null){
+      const dg=document.createElement('span'); dg.className='gp-dir';
+      dg.innerHTML=dirGlyph(m.bearing,14)+'<i>'+cardinal(m.bearing)+'</i>';
+      dg.title='facing '+Math.round(m.bearing)+'° '+cardinal(m.bearing);
+      b.appendChild(dg);
+    }
     const sp=document.createElement('span');
     sp.textContent=m.desc||(m.bearing!=null?('facing '+Math.round(m.bearing)+'° '+cardinal(m.bearing)):m.name);
     t.appendChild(b); t.appendChild(sp);
@@ -1742,7 +1783,7 @@ function groupPopupEl(members){
     d.appendChild(row);
   });
   const hint=document.createElement('div'); hint.className='gp-hint';
-  hint.textContent='Tip: drag the white ring to move the whole group · drag an orange number out to split it (it stays out — drag it back beside a station to regroup)';
+  hint.textContent='Tip: Move group relocates the ring · Split pulls a station out (drag it back beside a station to regroup)';
   d.appendChild(hint);
   return d;
 }
@@ -1761,6 +1802,28 @@ function groupPeekHTML(members){
   return '<div class="stn-pop">'+img
     +'<div class="t">Same spot · stations '+members.map(m=>m.station).join(', ')+'</div>'
     +'<div class="hint">click to manage</div></div>';
+}
+function armMove(p,wholeGroup){
+  if(map)map.closePopup();
+  p._moveArmed=true;
+  p._dragSolo=!wholeGroup&&p.clusterSize>1;
+  if(p.marker&&p.marker.dragging)p.marker.dragging.enable();
+  notice(wholeGroup
+    ?'Drag the ring to move the whole group — it locks again after.'
+    :'Drag station '+p.station+' to its correct spot — it locks again after.');
+}
+function disarmMove(p){
+  p._moveArmed=false;
+  if(p.marker&&p.marker.dragging)p.marker.dragging.disable();
+}
+/* a quick glance at "which way was I looking": rotated arrow + cardinal */
+function dirGlyph(brg,size){
+  const s=size||16;
+  return '<span class="dir-g" style="width:'+s+'px;height:'+s+'px">'
+    +'<svg viewBox="0 0 20 20" width="'+s+'" height="'+s+'" style="transform:rotate('+Math.round(brg)+'deg)">'
+    +'<circle cx="10" cy="10" r="9" fill="none" stroke="#8A979F" stroke-width="1.4"/>'
+    +'<path d="M10 3 L13 12 L10 10.4 L7 12 Z" fill="#F25C05"/>'
+    +'</svg></span>';
 }
 function stationCardEl(p){
   const el=document.createElement('div');
@@ -1782,10 +1845,13 @@ function stationCardEl(p){
   const vb=document.createElement('button'); vb.type='button'; vb.textContent='Photo';
   vb.title='Open this photo full-size';
   vb.addEventListener('click',()=>{ if(map)map.closePopup(); openLightbox(p); });
+  const mb=document.createElement('button'); mb.type='button'; mb.textContent='Move';
+  mb.title='Unlock this pin for one drag';
+  mb.addEventListener('click',()=>armMove(p,false));
   const rb=document.createElement('button'); rb.type='button'; rb.textContent='Retake';
   rb.title='Reopen the camera with this photo ghosted so you can repeat the shot';
   rb.addEventListener('click',()=>retakePhoto(p));
-  bar.appendChild(vb); bar.appendChild(rb);
+  bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb);
   pod.appendChild(bar);
   return el;
 }
@@ -1796,6 +1862,10 @@ function stationPopupHTML(p,peek){
   else img='<div style="width:220px;padding:18px 0;text-align:center;font:11px monospace;color:#888;border:1px dashed #aaa">HEIC — no preview</div>';
   return '<div class="stn-pop">'+img
     +'<div class="t">Station '+p.station+'</div>'
+    +(p.bearing!=null
+      ?'<div class="d-dir">'+dirGlyph(p.bearing,16)
+        +'<span>facing '+Math.round(p.bearing)+'° '+cardinal(p.bearing)+'</span></div>'
+      :'')
     +(p.desc?'<div class="d">'+esc(p.desc)+'</div>':'')
     +'<div class="m">'+(pos?coordText(pos):'not located')
     +(p.bearing!=null?' · '+Math.round(p.bearing)+'° '+cardinal(p.bearing):'')

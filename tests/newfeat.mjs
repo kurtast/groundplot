@@ -76,7 +76,7 @@ window.renumberAndRender(); await new Promise(r=>setTimeout(r,200));
 /* popup now carries Photo + Retake */
 orig.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
 const spBtns=[...document.querySelectorAll('.leaflet-popup .sp-btns button')].map(b=>b.textContent);
-assert(spBtns.join('|')==='Photo|Retake','station popup has Photo + Retake buttons');
+assert(spBtns.join('|')==='Photo|Move|Retake','station popup has Photo + Move + Retake buttons');
 
 /* stub camera + GPS, then hit Retake */
 const fakeTrack={getCapabilities:()=>null,getSettings:()=>({}),applyConstraints:async()=>{},stop:()=>{}};

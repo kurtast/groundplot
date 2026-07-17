@@ -39,7 +39,7 @@ assert(card.querySelector('.gp-h').textContent.includes('stations 1, 2, 3'),'hea
 assert(card.querySelectorAll('.gp-row').length===3,'one row per photo');
 assert(card.querySelectorAll('.gp-row img').length===3,'thumbnails shown');
 assert(card.textContent.includes('north view')&&card.textContent.includes('east fence'),'descriptions shown');
-assert(card.textContent.includes('drag the white ring')&&card.textContent.includes('orange number'),'drag tricks explained on the card');
+assert(card.querySelector('.gp-hint').textContent.includes('Move group')&&card.querySelector('.gp-hint').textContent.includes('Split'),'card explains Move group + Split (pins are click-to-move now)');
 
 /* Photo button → full lightbox viewer */
 card.querySelectorAll('.gp-row')[1].querySelector('button').click();

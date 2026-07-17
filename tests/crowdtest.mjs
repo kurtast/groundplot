@@ -1,0 +1,66 @@
+import { JSDOM, VirtualConsole } from 'jsdom';
+import fs from 'fs'; import http from 'http';
+const APP=new URL('../app',import.meta.url).pathname;
+const LIBS=new URL('./libs',import.meta.url).pathname;
+let html = fs.readFileSync(APP+'/index.html','utf8')
+  .replace('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','/libs/leaflet.min.js')
+  .replace('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','/libs/jszip.min.js')
+  .replace('https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.min.js','/libs/exifr.umd.js');
+const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
+ if(u==='/'){res.setHeader('content-type','text/html');return res.end(html);}
+ const f=u.startsWith('/libs/')?LIBS+u.slice(5):APP+u;
+ if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
+ res.statusCode=404;res.end();});
+await new Promise(r=>server.listen(0,r));
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const {window}=dom; const {document}=window;
+window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
+await new Promise(r=>setTimeout(r,4000));
+let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
+
+const blob=new window.Blob(['x'],{type:'image/jpeg'});
+const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
+const M=1/110540;
+/* stations 3-4-5 style: singles ~12 m apart in a line (separate, past the 5 m grouping) + a far one */
+const a=window.addCapturedPhoto(blob,at(53.5,-113.5),270,new Date());
+const b=window.addCapturedPhoto(blob,at(53.5+12*M,-113.5),225,new Date());
+const c=window.addCapturedPhoto(blob,at(53.5+24*M,-113.5),200,new Date());
+const far=window.addCapturedPhoto(blob,at(53.6,-113.6),90,new Date());
+window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
+const map=window._sightline.map;
+assert([a,b,c].every(p=>p.clusterSize===1),'12 m spacing: separate pins, not a ring');
+
+const iconSize=p=>p.marker.options.icon.options.iconSize[0];
+
+/* zoomed to fit a whole lot (~z17): 12 m ≈ 26px — crowded → pins shrink */
+map.setView([53.5+12*M,-113.5],17,{animate:false});
+window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
+assert(iconSize(a)===44&&iconSize(b)===44&&iconSize(c)===44,'crowded pins shrink to 44px so rays show through');
+assert(iconSize(far)===64,'lone station keeps full size');
+const el=b.marker.getElement();
+assert(el&&el.querySelector('svg').getAttribute('width')==='44','shrunken SVG actually rendered');
+assert(el.querySelector('text').getAttribute('font-size')==='15','number bumped up inside the small pin (stays legible)');
+
+/* rays are untouched by the shrink — still constant length */
+const rays=[...document.querySelectorAll('#map path[stroke="#F25C05"][stroke-width="2.5"]')];
+assert(rays.length===4,'facing rays still drawn for all four');
+
+/* zoom in: 12 m ≈ 105px at z20 — room again → pins grow back */
+map.setView([53.5+12*M,-113.5],20,{animate:false});
+window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
+assert(iconSize(a)===64&&iconSize(b)===64&&iconSize(c)===64,'zooming in restores full-size pins');
+
+/* zoom back out: shrink again (it tracks the view both ways) */
+map.setView([53.5+12*M,-113.5],17,{animate:false});
+window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
+assert(iconSize(b)===44,'zooming out shrinks them again');
+
+/* grouped rings are not part of the shrink game */
+window.setPos(b,{lat:53.5+2*M,lng:-113.5});
+window.refreshClustersAndMarkers(); await new Promise(r=>setTimeout(r,200));
+assert(a.clusterSize===2,'a+b grouped now');
+assert(a.marker.options.icon.options.iconSize[0]===96,'rings keep their own size');
+
+server.close();
+if(fails){console.error(fails+' FAILURES');process.exit(1);}
+console.log('CROWDING TESTS PASS');
