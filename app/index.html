@@ -361,6 +361,18 @@ tr.no-rep .fname{text-decoration:line-through}
   border-radius:3px;padding:5px 7px;cursor:pointer;
 }
 .grp-pop button.gp-split{border-color:var(--ink-faint);color:var(--ink-soft)}
+.acc-sw{width:34px;height:34px;border-radius:4px;border:2px solid var(--line);cursor:pointer;padding:0}
+.acc-sw.on{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:1px}
+#brandModal{position:fixed;inset:0;background:rgba(15,20,24,.6);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px}
+#brandModal[hidden]{display:none}
+#brandModal input[type=text]{width:100%;border:1px solid var(--line);border-radius:3px;padding:8px;font-family:var(--sans);font-size:15px}
+#brandPrev{border:2px solid var(--ink);background:var(--white);padding:10px 12px;margin-top:4px}
+.bp-cell{display:flex;align-items:center;gap:8px}
+.bp-cell img{max-height:34px;max-width:70px}
+.bp-cell .nm{font-family:var(--head);font-weight:700;letter-spacing:.12em;font-size:14px}
+.bp-cell .tag{font-family:var(--mono);font-size:9.5px;color:var(--ink-soft);letter-spacing:.05em}
+#bpWm{margin-top:8px;display:inline-block;font-family:var(--mono);font-size:10.5px;color:var(--ink);background:rgba(255,255,255,.85);border:1px solid var(--ink);border-radius:2px;padding:2px 7px}
+#bpWm[hidden]{display:none}
 #proXfer{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 #proXfer[hidden]{display:none}
 #xferBox[hidden]{display:none}
@@ -538,8 +550,9 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 #lbHint{font-family:var(--mono);font-size:11px;color:#8A979F;text-align:center;padding:0 10px 12px}
 
 /* ---------- pro modal ---------- */
-#proModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px}
-#proModal[hidden]{display:none}
+#proModal,#repModal,#projModal,#offModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden]{display:none}
+#repModal .pro-card{max-height:92vh;overflow-y:auto}
 .pro-card{background:var(--white);border:2px solid var(--ink);max-width:440px;width:100%;padding:18px}
 .pro-card h3{font-family:var(--head);margin:0 0 8px;letter-spacing:.06em}
 .pro-card p{font-size:13.5px;line-height:1.5;margin:6px 0}
@@ -568,8 +581,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;
     border-bottom:2.5px solid var(--ink);padding-bottom:3mm;margin-bottom:5mm;
   }
-  .photo-sheet .ps-k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.28em;color:var(--orange)}
-  .photo-sheet .ps-stn{font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:.05em;line-height:1.1}
+  .photo-sheet .ps-k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.28em;color:var(--repAcc,var(--orange))}
+  .photo-sheet .ps-stn{font-family:var(--repHead,var(--head));font-weight:700;font-size:24px;letter-spacing:.05em;line-height:1.1}
   .photo-sheet .ps-r{text-align:right}
   .photo-sheet .ps-proj{font-family:var(--head);font-weight:600;font-size:13px}
   .photo-sheet .ps-sub{font-family:var(--mono);font-size:10px;color:var(--ink-soft);margin-top:1mm}
@@ -581,7 +594,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   .photo-sheet .ps-noimg{width:100%;padding:34mm 0;text-align:center;font-family:var(--mono);color:var(--ink-faint);border:1px dashed var(--ink-faint)}
   .photo-sheet .ps-cap{
     font-family:var(--sans);font-size:13.5px;font-weight:600;line-height:1.45;
-    margin:4mm 0 0;padding-left:4mm;border-left:3px solid var(--orange);
+    margin:4mm 0 0;padding-left:4mm;border-left:3px solid var(--repAcc,var(--orange));
   }
   .photo-sheet .ps-meta{
     display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 10mm;
@@ -618,9 +631,9 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   }
   #coverPage .cv-top{display:flex;align-items:center;gap:8mm}
   #coverPage .cv-top img{max-height:22mm;max-width:60mm}
-  #coverPage .cv-comp{font-family:var(--head);font-weight:700;font-size:18px;letter-spacing:.08em}
-  #coverPage .cv-kicker{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--orange);margin-bottom:6mm}
-  #coverPage h1{font-family:var(--head);font-weight:700;font-size:34px;margin:0 0 4mm;line-height:1.15}
+  #coverPage .cv-comp{font-family:var(--repHead,var(--head));font-weight:700;font-size:18px;letter-spacing:.08em}
+  #coverPage .cv-kicker{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--repAcc,var(--orange));margin-bottom:6mm}
+  #coverPage h1{font-family:var(--repHead,var(--head));font-weight:700;font-size:34px;margin:0 0 4mm;line-height:1.15}
   #coverPage .cv-lsd{font-family:var(--mono);font-size:14px;color:var(--ink-soft)}
   #coverPage .cv-meta{display:grid;grid-template-columns:1fr 1fr;gap:5mm;border-top:2px solid var(--ink);padding-top:6mm}
   #coverPage .cv-meta span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink-soft);margin-bottom:1mm}
@@ -758,6 +771,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
         <button id="shareBtn" class="btn" type="button" title="Send the project file by email / chat">Share project…</button>
         <button id="clearBtn" class="btn" type="button" disabled>Clear all photos</button>
+        <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
       </div>
     </div>
     <div class="menu-wrap">
@@ -1030,6 +1044,19 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <option value="tabloid-l">Tabloid 11×17 · landscape</option>
       <option value="a3-l">A3 · landscape</option>
     </select>
+    <div class="fld">Report style — match your company documents</div>
+    <div class="pro-row" style="gap:8px;flex-wrap:wrap" id="accRow">
+      <button class="acc-sw" type="button" data-acc="#F25C05" style="background:#F25C05" title="GroundPlot orange"></button>
+      <button class="acc-sw" type="button" data-acc="#1F3A5F" style="background:#1F3A5F" title="Navy"></button>
+      <button class="acc-sw" type="button" data-acc="#2F5233" style="background:#2F5233" title="Forest"></button>
+      <button class="acc-sw" type="button" data-acc="#7A1F1F" style="background:#7A1F1F" title="Brick"></button>
+      <button class="acc-sw" type="button" data-acc="#26323B" style="background:#26323B" title="Ink"></button>
+      <select id="repFont" style="flex:1;min-width:130px">
+        <option value="sans">Modern (sans-serif)</option>
+        <option value="serif">Classic (serif)</option>
+        <option value="system">Plain (system)</option>
+      </select>
+    </div>
     <div class="fld">Templates — save this setup for the next job</div>
     <div class="pro-row" style="gap:6px;flex-wrap:wrap">
       <select id="tplSel" style="flex:1;min-width:140px"><option value="">— templates —</option></select>
@@ -1103,6 +1130,34 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   </div>
 </div>
 
+<!-- branding window: free users see their own letterhead — the watermark sells Pro -->
+<div id="brandModal" class="no-print" hidden>
+  <div class="pro-card">
+    <h3>YOUR BRANDING</h3>
+    <p>Put your logo and company on the title block — free to try, watermark-free with Pro.</p>
+    <div class="pro-row" style="gap:6px;flex-wrap:wrap">
+      <button id="brandPick" class="btn" type="button">Choose logo…</button>
+      <button id="brandClearLogo" class="btn" type="button">Remove logo</button>
+    </div>
+    <div class="fld">Company / name</div>
+    <input id="brandName" type="text" autocomplete="organization" placeholder="e.g. Pettersen Environmental">
+    <div class="fld">How it prints</div>
+    <div id="brandPrev">
+      <div class="bp-cell">
+        <img id="bpLogo" alt="" hidden>
+        <div><div class="nm" id="bpName">—</div><div class="tag">PHOTO LOCATION PLAN</div></div>
+      </div>
+      <div id="bpWm">Made with GROUNDPLOT — free · Pro removes this</div>
+    </div>
+    <div class="pro-row">
+      <button id="brandSave" class="btn primary" type="button">Save</button>
+      <a id="brandBuy" class="btn" href="#" target="_blank" rel="noopener" hidden>Remove the watermark — Get Pro</a>
+      <span class="spacer"></span>
+      <button id="brandClose" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- diagram label editor -->
 <div id="txtModal" class="no-print" hidden>
   <div class="pro-card">
@@ -1156,6 +1211,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
+const GP_BUILD='groundplot-v38'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1210,7 +1266,20 @@ const exifrReady=(function(){
 /* ================= state (JS memory only — no localStorage by design) ================= */
 let photos=[];      // sorted by capture time (unless manually reordered); index+1 = station number
 let manualOrder=false;   // true once the user reorders stations by hand
-let reportCfg={client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p'};
+let reportCfg={client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p',accent:'#F25C05',font:'sans'};
+const REP_FONTS={sans:null, serif:"Georgia,'Times New Roman',serif", system:'system-ui,sans-serif'};
+function applyRepTheme(){
+  const r=document.documentElement.style;
+  const acc=sanColor(reportCfg.accent||'#F25C05');
+  if(acc&&acc!=='#F25C05')r.setProperty('--repAcc',acc); else r.removeProperty('--repAcc');
+  const f=REP_FONTS[reportCfg.font||'sans'];
+  if(f)r.setProperty('--repHead',f); else r.removeProperty('--repHead');
+}
+function syncAccRow(){
+  document.querySelectorAll('#accRow .acc-sw').forEach(b=>
+    b.classList.toggle('on',b.dataset.acc.toUpperCase()===(reportCfg.accent||'#F25C05').toUpperCase()));
+  const f=$('repFont'); if(f)f.value=reportCfg.font||'sans';
+}
 let customCols=[];       // [{id,name}] user-defined log columns
 let colUid=0;
 let uid=0;
@@ -2252,9 +2321,12 @@ function buildRow(p){
     tdT.appendChild(np);
   }else{
     const img=document.createElement('img');
-    img.className='thumb'; img.alt='Station '+p.station+' — click to annotate'; img.loading='lazy';
+    img.className='thumb'; img.alt='Station '+p.station+' — click to annotate';
+    img.setAttribute('loading','lazy'); img.setAttribute('decoding','async');
     img.title='Click to annotate';
-    img.src=p.annotatedThumbURL||p.thumbURL||p.url;
+    /* full-res originals are only decoded on demand — a 12MP JPEG for a 64px
+       thumb is what made big imports crawl. Placeholder until the thumb lands. */
+    img.src=p.annotatedThumbURL||p.thumbURL||THUMB_WAIT;
     img.onerror=()=>{ img.replaceWith(noPrev('no preview')); };
     img.addEventListener('click',()=>openLightbox(p));
     tdT.appendChild(img);
@@ -3171,7 +3243,8 @@ async function loadProjectData(data,getPhotoBlob,getPlanBlob){
   if(dbtn){dbtn.textContent='Dims: '+(figDims?'on':'off');dbtn.classList.toggle('on',figDims);}
   figHistReset();
   manualOrder=!!data.manualOrder;
-  reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p'},data.report||{});
+  reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p',accent:'#F25C05',font:'sans'},data.report||{});
+  applyRepTheme();
   customCols=Array.isArray(data.customCols)?data.customCols:[];
   colUid=customCols.reduce((m,c)=>Math.max(m,parseInt(String(c.id).slice(1),10)||0),0);
   planActive=!!(data.planActive&&planImage);
@@ -4094,36 +4167,68 @@ function updateRowThumb(p){
 }
 /* small display thumbnails: full-size photos are only decoded in the editor,
    never for the 64px log/table — keeps 100+ photo jobs light on old phones */
-let thumbQ=[], thumbBusy=false;
+const THUMB_WAIT='data:image/svg+xml,'+encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'
+  +'<rect width="64" height="48" fill="#DDE3E0"/>'
+  +'<rect x="22" y="16" width="20" height="14" rx="2" fill="none" stroke="#8A979F" stroke-width="2"/>'
+  +'<circle cx="32" cy="23" r="4" fill="none" stroke="#8A979F" stroke-width="2"/></svg>');
+let thumbQ=[], thumbActive=0;
 function makeThumb(p){
-  if(p.heic||p.thumbURL)return;
+  if(p.heic||p.thumbURL||p._thumbQueued)return;
+  p._thumbQueued=true;
   thumbQ.push(p);
   pumpThumbs();
 }
 function pumpThumbs(){
-  if(thumbBusy||!thumbQ.length)return;
-  thumbBusy=true;
-  const p=thumbQ.shift();
-  const img=new Image();
-  const done=()=>{ thumbBusy=false; pumpThumbs(); };
-  img.onload=()=>{
+  /* three at a time: fast without starving the UI */
+  while(thumbActive<3&&thumbQ.length){
+    const p=thumbQ.shift();
+    thumbActive++;
+    genThumb(p).catch(()=>{}).then(()=>{
+      p._thumbQueued=false;
+      thumbActive--;
+      updateRowThumb(p); /* success -> thumb; failure -> full-res fallback */
+      pumpThumbs();
+    });
+  }
+}
+async function genThumb(p){
+  if(p.thumbURL||p.heic)return;
+  /* fast path: createImageBitmap decodes + resizes off the main thread */
+  if(window.createImageBitmap&&p.file){
     try{
-      const sc=Math.min(1,320/Math.max(1,img.naturalWidth));
-      if(sc<1){
-        const c=document.createElement('canvas');
-        c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
-        const ctx=c.getContext&&c.getContext('2d');
-        if(ctx){
-          ctx.drawImage(img,0,0,c.width,c.height);
-          p.thumbURL=c.toDataURL('image/jpeg',0.8);
-          updateRowThumb(p);
-        }
+      const bm=await createImageBitmap(p.file,{resizeWidth:320,resizeQuality:'low'});
+      const c=document.createElement('canvas');
+      c.width=bm.width; c.height=bm.height;
+      const ctx=c.getContext&&c.getContext('2d');
+      if(ctx){
+        ctx.drawImage(bm,0,0);
+        if(bm.close)bm.close();
+        const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+        if(blob){ p.thumbURL=URL.createObjectURL(blob); return; }
       }
-    }catch(_){/* canvas unavailable — full image fallback */}
-    done();
-  };
-  img.onerror=done;
-  img.src=p.url;
+    }catch(_){/* fall through to the classic path */}
+  }
+  await new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const sc=Math.min(1,320/Math.max(1,img.naturalWidth));
+        if(sc<1){
+          const c=document.createElement('canvas');
+          c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
+          const ctx=c.getContext&&c.getContext('2d');
+          if(ctx){
+            ctx.drawImage(img,0,0,c.width,c.height);
+            p.thumbURL=c.toDataURL('image/jpeg',0.8);
+          }
+        }
+      }catch(_){/* canvas unavailable — full image fallback */}
+      res();
+    };
+    img.onerror=()=>res();
+    img.src=p.url;
+  });
 }
 function burnThumb(p){
   if(!p.annotations||!p.annotations.length||p.heic){
@@ -4261,10 +4366,10 @@ function applyLicenseUI(){
   const pv=$('proPrevBtn'); if(pv)pv.hidden=pro;
   $('proBtn').textContent=pro?'PRO ✓ licensed':'Get Pro / enter key';
   updateSheetsBtn();
-  ['csvBtn','geoBtn','kmlBtn','shpBtn','docxBtn','reportBtn','logoBtn','sheetsBtn'].forEach(id=>{
+  ['csvBtn','geoBtn','kmlBtn','shpBtn','docxBtn','reportBtn','sheetsBtn'].forEach(id=>{
     const b=$(id); if(b)b.classList.toggle('locked',!pro);
   });
-  if(pro)applyBranding();
+  applyBranding();
 }
 function proGate(){ if(isPro())return true; $('proModal').hidden=false; return false; }
 /* ---- report templates: one setup, every job (Pro) ---- */
@@ -4287,7 +4392,9 @@ function tplSaveCurrent(){
   t.push({name:name.trim(),
     report:{client:$('repClient').value.trim(), lsd:$('repLsd').value.trim(),
       intro:$('repIntro').value.trim(), cover:$('repCover').checked,
-      stamp:$('repStamp').checked, paper:$('repPaper').value},
+      stamp:$('repStamp').checked, paper:$('repPaper').value,
+      accent:(document.querySelector('#accRow .acc-sw.on')||{dataset:{}}).dataset.acc||reportCfg.accent||'#F25C05',
+      font:$('repFont').value||'sans'},
     customCols:customCols.map(c=>({name:c.name})),
     drawn:$('tbDrawn').value.trim()});
   putTemplates(t); refreshTplSel(); $('tplSel').value=name.trim();
@@ -4296,7 +4403,8 @@ function tplSaveCurrent(){
 function tplApplySelected(){
   const name=$('tplSel').value; if(!name){notice('Pick a template first.');return;}
   const t=getTemplates().find(x=>x.name===name); if(!t)return;
-  reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p'},t.report||{});
+  reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p',accent:'#F25C05',font:'sans'},t.report||{});
+  applyRepTheme(); syncAccRow();
   $('repClient').value=reportCfg.client||''; $('repLsd').value=reportCfg.lsd||'';
   $('repIntro').value=reportCfg.intro||''; $('repCover').checked=reportCfg.cover!==false;
   $('repStamp').checked=reportCfg.stamp!==false; $('repPaper').value=reportCfg.paper||'letter-p';
@@ -4365,6 +4473,51 @@ function activateFromHash(){
   $('proKey').value=k;
   activateKey();
 }
+/* ---- one-tap bug report: opens their mail app pre-filled; copy fallback ---- */
+function bugReportText(){
+  const parts=[];
+  parts.push('What I did:');
+  parts.push('');
+  parts.push('What happened:');
+  parts.push('');
+  parts.push('What I expected:');
+  parts.push('');
+  parts.push('--- diagnostics (please leave this in) ---');
+  const bits=[GP_BUILD.replace('groundplot-','GroundPlot '),
+    photos.length+' photo'+(photos.length===1?'':'s'),
+    isPlanMode()?'site-plan mode':'map mode',
+    'Pro: '+(isPro()?'yes':'no')];
+  parts.push(bits.join(' · '));
+  parts.push('Device: '+navigator.userAgent);
+  const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)
+    ||window.navigator.standalone===true;
+  parts.push('Screen: '+window.innerWidth+'\u00d7'+window.innerHeight
+    +' @'+(Math.round((window.devicePixelRatio||1)*10)/10)+'x'
+    +' \u00b7 '+(navigator.onLine?'online':'OFFLINE')
+    +' \u00b7 '+(standalone?'installed app':'browser tab'));
+  return parts.join('\n');
+}
+function openMailto(url){ location.href=url; }
+function bugReport(){
+  const body=bugReportText();
+  const url='mailto:kpettersen70@gmail.com'
+    +'?subject='+encodeURIComponent('GroundPlot bug report')
+    +'&body='+encodeURIComponent(body);
+  try{ openMailto(url); }catch(_){}
+  /* not everyone has a mail app wired up — offer the copy path either way */
+  const old=document.getElementById('bugNote'); if(old)old.remove();
+  const d=document.createElement('div'); d.className='notice'; d.id='bugNote';
+  const sp=document.createElement('span');
+  sp.textContent='If an email didn\u2019t open: copy the report and paste it to us anywhere (email, text, Teams).';
+  const b=document.createElement('button'); b.type='button'; b.className='pin-btn'; b.textContent='Copy report';
+  b.addEventListener('click',async()=>{
+    try{ await navigator.clipboard.writeText(body); b.textContent='Copied ✓'; }
+    catch(_){ prompt('Copy the report:',body); }
+  });
+  d.appendChild(sp); d.appendChild(b);
+  $('notices').appendChild(d);
+  setTimeout(()=>{ if(d.parentNode)d.remove(); },20000);
+}
 async function activateKey(){
   const k=$('proKey').value.trim();
   if(!k)return;
@@ -4392,9 +4545,14 @@ async function activateKey(){
   }
 }
 function applyBranding(){
-  if(!isPro())return;
+  /* free users see their own letterhead too — the watermark is what Pro removes */
   let logo=null,comp=null;
   try{logo=localStorage.getItem('sl_logo');comp=localStorage.getItem('sl_company');}catch(_){}
+  const wm=$('wmark');
+  if(wm&&!isPro())
+    wm.textContent=(logo||comp)
+      ?'Made with GROUNDPLOT — Pro removes this watermark'
+      :'Made with GROUNDPLOT — free';
   if(!logo&&!comp)return;
   const cell=document.querySelector('.tb-brand');
   if(!cell)return;
@@ -4403,6 +4561,22 @@ function applyBranding(){
   const d=document.createElement('div');
   d.innerHTML='<div class="nm">'+esc(comp||'')+'</div><div class="tag">PHOTO LOCATION PLAN</div>';
   cell.appendChild(d);
+}
+function brandPreview(){
+  let logo=null,comp=null;
+  try{logo=localStorage.getItem('sl_logo');comp=localStorage.getItem('sl_company');}catch(_){}
+  const im=$('bpLogo');
+  if(logo){im.src=logo;im.hidden=false;}else{im.hidden=true;im.removeAttribute('src');}
+  $('bpName').textContent=($('brandName').value.trim()||comp||'Your company');
+  $('bpWm').hidden=isPro();
+  $('brandBuy').hidden=isPro();
+}
+function openBrandModal(){
+  let comp='';
+  try{comp=localStorage.getItem('sl_company')||'';}catch(_){}
+  $('brandName').value=comp;
+  brandPreview();
+  $('brandModal').hidden=false;
 }
 async function onLogoFile(file){
   try{
@@ -4416,9 +4590,7 @@ async function onLogoFile(file){
     if(ctx){ctx.drawImage(img,0,0,c.width,c.height);
       try{localStorage.setItem('sl_logo',c.toDataURL('image/png'));}catch(_){notice('Logo image too large to store — try a smaller file.',true);return;}}
     URL.revokeObjectURL(url);
-    const nm=prompt('Company / name for the title block:', (localStorage.getItem('sl_company')||''));
-    if(nm!=null){try{localStorage.setItem('sl_company',nm.trim());}catch(_){}}
-    applyBranding();
+    brandPreview();
   }catch(_){notice('Could not read that logo image.',true);}
 }
 
@@ -5162,24 +5334,47 @@ function buildPhotoSheets(){
     $('repCover').checked=reportCfg.cover!==false;
     $('repStamp').checked=reportCfg.stamp!==false;
     $('repPaper').value=reportCfg.paper||'letter-p';
+    syncAccRow();
     refreshTplSel();
     $('repModal').hidden=false;
   });
+  document.querySelectorAll('#accRow .acc-sw').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#accRow .acc-sw').forEach(x=>x.classList.toggle('on',x===b));
+  }));
   $('tplSave').addEventListener('click',()=>{ if(proGate())tplSaveCurrent(); });
   $('tplApply').addEventListener('click',()=>{ if(proGate())tplApplySelected(); });
   $('tplDel').addEventListener('click',tplDeleteSelected);
   $('repDone').addEventListener('click',()=>{
+    const accSel=document.querySelector('#accRow .acc-sw.on');
     reportCfg={client:$('repClient').value.trim(), lsd:$('repLsd').value.trim(),
       intro:$('repIntro').value.trim(), cover:$('repCover').checked,
-      stamp:$('repStamp').checked, paper:$('repPaper').value};
+      stamp:$('repStamp').checked, paper:$('repPaper').value,
+      accent:(accSel?accSel.dataset.acc:reportCfg.accent)||'#F25C05',
+      font:$('repFont').value||'sans'};
     $('repModal').hidden=true;
-    applyPaper(); scheduleAutosave();
+    applyPaper(); applyRepTheme(); scheduleAutosave();
     notice('Report setup saved — it prints with this project and is stored in the project file.');
   });
   applyPaper();
   $('csvBtn').addEventListener('click',exportCSV);
   $('geoBtn').addEventListener('click',exportGeoJSON);
-  $('logoBtn').addEventListener('click',()=>{ if(proGate())$('logoInput').click(); });
+  $('logoBtn').addEventListener('click',openBrandModal);
+  $('brandPick').addEventListener('click',()=>$('logoInput').click());
+  $('brandClearLogo').addEventListener('click',()=>{
+    try{localStorage.removeItem('sl_logo');}catch(_){}
+    brandPreview();
+  });
+  $('brandName').addEventListener('input',brandPreview);
+  $('brandSave').addEventListener('click',()=>{
+    try{localStorage.setItem('sl_company',$('brandName').value.trim());}catch(_){}
+    applyBranding();
+    $('brandModal').hidden=true;
+    notice(isPro()
+      ?'Branding saved — it prints on the title block and cover page.'
+      :'Branding saved — your letterhead shows on the figure. Pro removes the watermark and adds the branded cover page.');
+  });
+  $('brandClose').addEventListener('click',()=>{ $('brandModal').hidden=true; });
+  $('brandBuy').href=PURCHASE_URL;
   $('logoInput').addEventListener('change',()=>{
     const f=$('logoInput').files[0]; if(f)onLogoFile(f); $('logoInput').value='';});
   $('proBtn').addEventListener('click',()=>{ updateXferUI(); $('xferBox').hidden=true; $('proModal').hidden=false; });
@@ -5337,6 +5532,7 @@ function buildPhotoSheets(){
 
   $('placeCancel').addEventListener('click',disarmPlace);
   $('clearBtn').addEventListener('click',clearAll);
+  $('bugBtn').addEventListener('click',bugReport);
   $('zipBtn').addEventListener('click',downloadZip);
   $('printBtn').addEventListener('click',async()=>{
     await focusMapForPrint();

@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in GroundPlot did the wrong thing
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks — field reports are how this app gets good. The in-app **Report a bug**
+        button (Project menu) pre-fills all of this if you'd rather email.
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do?
+      placeholder: e.g. Took a photo in retake mode, then tapped the ring
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone / browser
+      placeholder: e.g. Galaxy Z Fold6, Chrome — or paste the diagnostics block from the in-app report
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots / anything else
