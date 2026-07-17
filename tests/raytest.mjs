@@ -29,7 +29,7 @@ window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
 const map=window._sightline.map;
 assert(a.clusterSize===1&&b.clusterSize===1,'stations close but separate (8 m > 5 m grouping)');
 
-const rays=()=>[...document.querySelectorAll('#map path[stroke="#F25C05"][stroke-width="2.5"]')];
+const rays=()=>[...document.querySelectorAll('#map path[stroke="#F25C05"]')].filter(p=>['2','2.5'].includes(p.getAttribute('stroke-width'))); /* crowded pins draw 2-weight rays */
 const tips=()=>[...document.querySelectorAll('#map .ray-tip')];
 assert(rays().length===2,'one ray per bearing-bearing station (none for the no-bearing one)');
 assert(tips().length===2,'arrowheads at the ray tips');

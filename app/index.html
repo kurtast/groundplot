@@ -532,6 +532,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:grab;
 }
 .fig-handle:active{cursor:grabbing}
+@media (pointer:coarse){ .fig-handle{transform:scale(1.5);transform-origin:center} }
 
 /* ---------- lightbox annotation editor ---------- */
 #lbOverlay{position:fixed;inset:0;background:rgba(15,20,24,.96);z-index:6000;display:flex;flex-direction:column}
@@ -801,6 +802,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="csvBtn" class="btn" type="button">CSV</button>
         <button id="geoBtn" class="btn" type="button">GeoJSON</button>
         <button id="kmlBtn" class="btn" type="button">KML</button>
+        <button id="kmzBtn" class="btn" type="button" title="Google Earth file with the photos inside — send it to the client">KMZ + photos</button>
         <button id="shpBtn" class="btn" type="button">Shapefile</button>
         <button id="docxBtn" class="btn" type="button">Word document</button>
       </div>
@@ -879,6 +881,18 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
             <span>same spot · orange numbers fan by facing</span>
           </div>
           <div class="row"><span class="set-tag" style="margin-left:0">set</span><span>manually placed / edited</span></div>
+          <div class="row" id="lgRay" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 20 L16 8" stroke="#F25C05" stroke-width="2.5"/><path d="M17 7 L19 13 L16 11 L13 13 Z" fill="#F25C05" transform="rotate(45 16 8)"/></svg>
+            <span>facing ray · camera direction</span>
+          </div>
+          <div class="row" id="lgPath" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 20 C8 15 8 10 13 7 L20 4" stroke="#26323B" stroke-width="2" stroke-dasharray="3 3" fill="none"/></svg>
+            <span>walked path</span>
+          </div>
+          <div class="row" id="lgSetback" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#F25C05" stroke-width="2" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="1.6" fill="#F25C05"/></svg>
+            <span>setback / buffer (labelled radius)</span>
+          </div>
           <div id="legendIcons"></div>
         </div>
 
@@ -962,6 +976,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     <button class="lb-btn fig-tool" data-tool="line" type="button">Line</button>
     <button class="lb-btn fig-tool" data-tool="draw" type="button">Draw</button>
     <button class="lb-btn fig-tool" data-tool="circle" type="button">Circle</button>
+    <button class="lb-btn fig-tool" data-tool="setback" type="button">Setback</button>
     <button class="lb-btn fig-tool" data-tool="polygon" type="button">Area</button>
     <button class="lb-btn fig-tool" data-tool="text" type="button">Text</button>
     <button class="lb-btn fig-tool" data-tool="icon" type="button">Icon</button>
@@ -990,6 +1005,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     <button class="lb-btn fig-style on" data-dash="solid" type="button">———</button>
     <button class="lb-btn fig-style" data-dash="dash" type="button">— — —</button>
     <button class="lb-btn fig-style" data-dash="dot" type="button">· · · ·</button>
+    <button class="lb-btn fig-fill on" data-fill="solid" type="button" style="display:none">Solid</button>
+    <button class="lb-btn fig-fill" data-fill="hatch" type="button" style="display:none">▨ Hatch</button>
+    <button class="lb-btn fig-fill" data-fill="cross" type="button" style="display:none">✕ Cross</button>
+    <button class="lb-btn fig-fill" data-fill="stipple" type="button" style="display:none">∴ Stipple</button>
     <button class="lb-btn" id="figArr2" type="button">↔ both ends</button>
   </div>
   <div class="lb-top" id="figIconRow" style="display:none"><span class="lb-title">ICON</span></div>
@@ -1218,7 +1237,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v40'; /* bumped in lockstep with sw.js each release */
+const GP_BUILD='groundplot-v42'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1481,12 +1500,12 @@ function rayEnd(pos,brg,d){
   return {lat:pos.lat+(d*Math.cos(r))/111320,
           lng:pos.lng+(d*Math.sin(r))/(111320*Math.cos(pos.lat*Math.PI/180))};
 }
-function rayLenUnits(){
-  /* 45 screen px converted to map units at the current zoom */
+function rayLenUnits(px){
+  /* screen px converted to map units at the current zoom */
   if(!map)return 0;
   const c=map.getCenter();
   const p=map.latLngToContainerPoint(c);
-  const q=map.containerPointToLatLng([p.x+45,p.y]);
+  const q=map.containerPointToLatLng([p.x+(px||45),p.y]);
   if(isPlanMode())return Math.hypot(q.lat-c.lat,q.lng-c.lng);
   return map.distance(c,q);
 }
@@ -1501,30 +1520,36 @@ function updateCrowding(){
     }
     if(small!==!!p._small){
       p._small=small;
+      updateCrowding._dirty=true;
       const sz=small?44:64;
       p.marker.setIcon(L.divIcon({className:'stn-icon', html:stationSVG(p),
         iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}));
     }
   });
+  if(updateCrowding._dirty){ updateCrowding._dirty=false; updateRays(); }
 }
 function updateRays(){
   if(rayLayer&&map){try{map.removeLayer(rayLayer);}catch(_){}}
   rayLayer=null;
   updateRayBtn();
+  if(typeof updateLegendExtras==='function')updateLegendExtras(); /* before any early return */
   if(!map||!window.L||!raysOn())return;
-  const d=rayLenUnits(); if(!d)return;
+  const dFull=rayLenUnits(45), dSmall=rayLenUnits(32); /* shrunken pins → shorter rays */
+  if(!dFull)return;
   const items=[];
   photos.forEach(p=>{
     if(p.bearing==null)return;
     const pos=(p.clusterSize>1&&p.clusterCenter)?p.clusterCenter:getPos(p);
     if(!pos)return;
-    const e=rayEnd(pos,p.bearing,d);
+    const small=!!p._small&&p.clusterSize<=1;
+    const e=rayEnd(pos,p.bearing,small?dSmall:dFull);
+    const tip=small?11:14;
     items.push(L.polyline([[pos.lat,pos.lng],[e.lat,e.lng]],
-      {color:'#F25C05',weight:2.5,opacity:.95,interactive:false}));
+      {color:'#F25C05',weight:small?2:2.5,opacity:.95,interactive:false}));
     items.push(L.marker([e.lat,e.lng],{interactive:false,keyboard:false,
       icon:L.divIcon({className:'ray-tip',iconSize:[0,0],
         html:'<span style="transform:translate(-50%,-50%) rotate('+Math.round(p.bearing)+'deg)">'
-          +'<svg viewBox="0 0 14 14" width="14" height="14"><path d="M7 1 L11.5 10 L7 7.6 L2.5 10 Z" fill="#F25C05"/></svg></span>'})}));
+          +'<svg viewBox="0 0 14 14" width="'+tip+'" height="'+tip+'"><path d="M7 1 L11.5 10 L7 7.6 L2.5 10 Z" fill="#F25C05"/></svg></span>'})}));
   });
   if(items.length)rayLayer=L.layerGroup(items).addTo(map);
 }
@@ -1913,6 +1938,7 @@ function updateTrackLine(){
   if(trackLine&&map){try{map.removeLayer(trackLine);}catch(_){}}
   trackLine=null;
   updatePathBtn();
+  if(typeof updateLegendExtras==='function')updateLegendExtras();
   if(!map||!window.L||isPlanMode()||!trackShow||track.length<2)return;
   const segs=trackSegments();
   if(!segs.length)return;
@@ -3472,7 +3498,7 @@ async function tryRestoreAutosave(){
    survive pan/zoom, print into the PDF, and save with the project. FREE feature. */
 let figAnn=[]; /* {mode:'map'|'plan', type:'arrow'|'circle'|'text', color, a:{lat,lng}, b?, r?, text?} */
 const fig={on:false, tool:'arrow', color:'#F25C05', icon:'hazard',
-  dash:'solid', arr2:false, draft:null, pathDraft:null, sel:-1, layer:null};
+  dash:'solid', arr2:false, fill:'solid', draft:null, pathDraft:null, sel:-1, layer:null};
 let figDims=false;
 /* snapshot history for undo/redo */
 let figHist=['[]'], figHistIdx=0;
@@ -3658,7 +3684,7 @@ function figDimLabel(latlng,text){
     icon:L.divIcon({className:'fig-dim',iconSize:null,html:'<span>'+esc(text)+'</span>'})}));
 }
 function addShapeDims(s){
-  if(!figDims)return;
+  if(!figDims&&s.type!=='polygon')return; /* areas always announce themselves */
   if((s.type==='line'||s.type==='arrow')&&s.b){
     const d=figDimDist(s.a,s.b);
     if(d!=null)figDimLabel({lat:(s.a.lat+s.b.lat)/2,lng:(s.a.lng+s.b.lng)/2},fmtDim(d));
@@ -3693,16 +3719,52 @@ function addShapeDims(s){
     if(!bad)figDimLabel(s.pts[Math.floor(s.pts.length/2)],fmtDim(d));
   }
 }
+const SVGNS='http://www.w3.org/2000/svg';
+function ensureFigPattern(kind,color){
+  try{
+    const pane=map&&map.getPane('overlayPane');
+    const svg=pane&&pane.querySelector('svg');
+    if(!svg)return color;
+    let defs=svg.querySelector('defs');
+    if(!defs){defs=document.createElementNS(SVGNS,'defs');svg.insertBefore(defs,svg.firstChild);}
+    const id='gpf-'+kind+'-'+String(color).replace('#','');
+    if(!defs.querySelector('[id="'+id+'"]')){
+      const pt=document.createElementNS(SVGNS,'pattern');
+      pt.setAttribute('id',id);
+      pt.setAttribute('patternUnits','userSpaceOnUse');
+      pt.setAttribute('width','8'); pt.setAttribute('height','8');
+      const mk=(d)=>{const el=document.createElementNS(SVGNS,'path');
+        el.setAttribute('d',d);el.setAttribute('stroke',color);
+        el.setAttribute('stroke-width','1.6');el.setAttribute('fill','none');pt.appendChild(el);};
+      if(kind==='hatch')mk('M0,8 L8,0');
+      else if(kind==='cross'){mk('M0,8 L8,0');mk('M0,0 L8,8');}
+      else if(kind==='stipple'){
+        [[2,2],[6,6]].forEach(([x,y])=>{const c=document.createElementNS(SVGNS,'circle');
+          c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','1.2');
+          c.setAttribute('fill',color);pt.appendChild(c);});
+      }
+      defs.appendChild(pt);
+    }
+    return 'url(#'+id+')';
+  }catch(_){return color;}
+}
 function figHandle(pos,onDrag){
   const h=L.marker([pos.lat,pos.lng],{draggable:true, zIndexOffset:2000,
-    icon:L.divIcon({className:'fig-handle',iconSize:[14,14]})});
+    icon:L.divIcon({className:'fig-handle',iconSize:[18,18]})});
   h.on('drag',()=>{const ll=h.getLatLng();onDrag({lat:ll.lat,lng:ll.lng},h);});
   h.on('dragend',()=>{scheduleAutosave();figCommit();renderFigAnn();});
   h.on('click',e=>L.DomEvent.stop(e));
   fig.layer.addLayer(h);
   return h;
 }
+function updateLegendExtras(){
+  const ray=$('lgRay'), pa=$('lgPath'), sb=$('lgSetback');
+  if(ray)ray.hidden=!(raysOn()&&photos.some(p=>p.bearing!=null&&getPos(p)));
+  if(pa)pa.hidden=!(trackShow&&trackSegments().length);
+  if(sb)sb.hidden=!figAnn.some(s=>s.mode===figMode()&&s.setback);
+}
 function updateLegendIcons(){
+  updateLegendExtras();
   const el=document.getElementById('legendIcons'); if(!el)return;
   const m=figMode();
   const seen=new Map(); /* icon name → first-used colour */
@@ -3744,7 +3806,10 @@ function renderFigAnn(){
         figHandle(s.b,ll=>{s.b=ll;upd();});
       }
     }else if(s.type==='circle'){
-      const circ=L.circle([s.a.lat,s.a.lng],Object.assign({},style,{radius:Math.max(s.r||0,0.01)}));
+      const cst=Object.assign({},style,{radius:Math.max(s.r||0,0.01)});
+      if(s.setback&&!seld)cst.dashArray=dashFor({dash:s.dash||'dash'},style.weight);
+      const circ=L.circle([s.a.lat,s.a.lng],cst);
+      if(s.setback)figDimLabel(s.a,fmtDim(s.setback)+' setback');
       ly=circ;
       if(seld&&fig.on){ /* centre handle moves, edge handle resizes */
         fig.layer.addLayer(ly); ly=null;
@@ -3758,12 +3823,19 @@ function renderFigAnn(){
         edge=figHandle(edgeLL(),ll=>{
           s.r=Math.max(map.distance([s.a.lat,s.a.lng],[ll.lat,ll.lng]),0.01);
           circ.setRadius(s.r);
+          if(s.setback!=null){
+            const mp=isPlanMode()?(planImage&&planImage.mPerUnit):1;
+            s.setback=Math.round(s.r*(mp||1));
+          }
         });
       }
     }else if(s.type==='line'){
       const st2=Object.assign({},style,{dashArray:seld?style.dashArray:dashFor(s,style.weight)});
       const line=L.polyline([[s.a.lat,s.a.lng],[s.b.lat,s.b.lng]],st2);
-      ly=line;
+      ly=seld?line:L.layerGroup([
+        L.polyline([[s.a.lat,s.a.lng],[s.b.lat,s.b.lng]],{weight:22,opacity:0.001,color:'#000'}),
+        line]);
+      if(seld)ly=line;
       if(seld&&fig.on){
         fig.layer.addLayer(ly); ly=null;
         const upd=()=>line.setLatLngs([[s.a.lat,s.a.lng],[s.b.lat,s.b.lng]]);
@@ -3772,11 +3844,17 @@ function renderFigAnn(){
       }
     }else if(s.type==='path'){
       const st2=Object.assign({},style,{dashArray:seld?style.dashArray:dashFor(s,style.weight)});
-      ly=L.polyline((s.pts||[]).map(q=>[q.lat,q.lng]),st2);
+      const pl=L.polyline((s.pts||[]).map(q=>[q.lat,q.lng]),st2);
+      ly=L.layerGroup([
+        L.polyline((s.pts||[]).map(q=>[q.lat,q.lng]),{weight:22,opacity:0.001,color:'#000'}),
+        pl]);
       /* freehand paths: select to recolor/restyle/delete; no vertex handles */
     }else if(s.type==='polygon'){
+      const patterned=s.fill&&s.fill!=='solid';
       const pg=L.polygon((s.pts||[]).map(q=>[q.lat,q.lng]),
-        Object.assign({},style,{fill:true,fillColor:s.color,fillOpacity:.12}));
+        Object.assign({},style,{fill:true,
+          fillColor:patterned?ensureFigPattern(s.fill,sanColor(s.color)):s.color,
+          fillOpacity:patterned?0.85:.12}));
       ly=pg;
       if(seld&&fig.on){ /* one handle per corner */
         fig.layer.addLayer(ly); ly=null;
@@ -3816,7 +3894,16 @@ function renderFigAnn(){
         return;
       }
       fig.sel=i; $('figDel').disabled=false; $('figDup').disabled=false;
-      if(['line','arrow','path'].indexOf(s.type)>=0)$('figStyleRow').style.display='';
+      if(['line','arrow','path'].indexOf(s.type)>=0){
+        $('figStyleRow').style.display='';
+        document.querySelectorAll('.fig-style').forEach(x=>x.style.display='');
+        document.querySelectorAll('.fig-fill').forEach(x=>x.style.display='none');
+      }else if(s.type==='polygon'){
+        $('figStyleRow').style.display='';
+        document.querySelectorAll('.fig-style').forEach(x=>x.style.display='none');
+        document.querySelectorAll('.fig-fill').forEach(x=>{x.style.display='';x.classList.toggle('on',x.dataset.fill===(s.fill||'solid'));});
+        $('figArr2').style.display='none';
+      }
       renderFigAnn();
     };
     if(ly){
@@ -3852,7 +3939,7 @@ function renderFigAnn(){
 }
 function figPolyFinish(){
   if(fig.poly&&fig.poly.length>=3){
-    figAnn.push({mode:figMode(),type:'polygon',color:fig.color,pts:fig.poly});
+    figAnn.push({mode:figMode(),type:'polygon',color:fig.color,pts:fig.poly,fill:fig.fill||'solid'});
     scheduleAutosave(); figCommit();
   }
   fig.poly=null;
@@ -3880,7 +3967,11 @@ function figSetTool(tool){
   else if(wasMeasure)figMeasureEnd();
   const drawing=(tool!=='pan'&&tool!=='measure'); /* measure taps; panning stays live */
   $('figIconRow').style.display=(tool==='icon')?'':'none';
-  $('figStyleRow').style.display=(tool==='line'||tool==='arrow'||tool==='draw')?'':'none';
+  const poly=(tool==='polygon');
+  $('figStyleRow').style.display=(tool==='line'||tool==='arrow'||tool==='draw'||poly)?'':'none';
+  document.querySelectorAll('.fig-style').forEach(b=>b.style.display=poly?'none':'');
+  document.querySelectorAll('.fig-fill').forEach(b=>{b.style.display=poly?'':'none';b.classList.toggle('on',b.dataset.fill===(fig.fill||'solid'));});
+  $('figArr2').style.display=poly?'none':'';
   $('map').classList.toggle('drawing',drawing||tool==='measure');
   if(map){ if(drawing)map.dragging.disable(); else map.dragging.enable(); }
 }
@@ -3929,6 +4020,27 @@ function figDown(ev){
     figAnn.push({mode:figMode(),type:'icon',icon:fig.icon||'hazard',color:fig.color,
                  a:{lat:ll.lat,lng:ll.lng},size:26});
     renderFigAnn(); scheduleAutosave(); figCommit();
+    return;
+  }
+  if(fig.tool==='setback'){
+    let m=prompt('Setback / buffer radius in metres:','100');
+    if(m!=null){
+      m=parseFloat(m);
+      if(!isFinite(m)||m<=0){
+        notice('Enter a radius in metres — like 30 or 100.',true);
+      }else{
+        let r=m;
+        if(isPlanMode()){
+          const mp=planImage&&planImage.mPerUnit;
+          if(!mp){notice('Set the plan scale first so metres mean something on this plan.',true);figSetTool('pan');return;}
+          r=m/mp;
+        }
+        figAnn.push({mode:figMode(),type:'circle',color:fig.color,
+                     a:{lat:ll.lat,lng:ll.lng},r:r,setback:m,dash:'dash'});
+        renderFigAnn(); scheduleAutosave(); figCommit();
+      }
+    }
+    figSetTool('pan'); /* one setback per arm */
     return;
   }
   if(fig.tool==='text'){
@@ -4003,6 +4115,8 @@ function sanitizeShape(sh){
   if(sh.r!=null)o.r=Math.max(0,sanNum(sh.r,0));
   if(sh.size!=null)o.size=Math.max(8,Math.min(300,sanNum(sh.size,16)));
   if(sh.w!=null)o.w=Math.max(0,Math.min(700,sanNum(sh.w,0)));
+  if(sh.setback!=null){const sb=sanNum(sh.setback,0); if(sb>0)o.setback=Math.min(100000,sb);}
+  if(['solid','hatch','cross','stipple'].indexOf(sh.fill)>=0)o.fill=sh.fill;
   if(sh.type==='text')o.text=String(sh.text==null?'':sh.text).slice(0,300);
   if(sh.type==='icon')o.icon=Object.prototype.hasOwnProperty.call(FIG_ICONS,sh.icon)?sh.icon:'hazard';
   if(sh.type==='polygon'){
@@ -4436,7 +4550,7 @@ function applyLicenseUI(){
   const pv=$('proPrevBtn'); if(pv)pv.hidden=pro;
   $('proBtn').textContent=pro?'PRO ✓ licensed':'Get Pro / enter key';
   updateSheetsBtn();
-  ['csvBtn','geoBtn','kmlBtn','shpBtn','docxBtn','reportBtn','sheetsBtn'].forEach(id=>{
+  ['csvBtn','geoBtn','kmlBtn','kmzBtn','shpBtn','docxBtn','reportBtn','sheetsBtn'].forEach(id=>{
     const b=$(id); if(b)b.classList.toggle('locked',!pro);
   });
   applyBranding();
@@ -4943,6 +5057,95 @@ function kmlText(){
     +'<name>'+esc($('tbProject').value.trim()||'GroundPlot stations')+'</name>'
     +pts+path+'</Document></kml>';
 }
+/* image scaled for the KMZ: ~1024px JPEG; times out gracefully (HEIC / odd files) */
+async function kmzImage(p){
+  if(p.heic||!p.file)return null;
+  const work=(async()=>{
+    if(window.createImageBitmap){
+      try{
+        const bm=await createImageBitmap(p.file,{resizeWidth:1024,resizeQuality:'medium'});
+        const c=document.createElement('canvas'); c.width=bm.width; c.height=bm.height;
+        const ctx=c.getContext&&c.getContext('2d');
+        if(ctx){
+          ctx.drawImage(bm,0,0); if(bm.close)bm.close();
+          const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+          if(b)return b;
+        }
+      }catch(_){/* fall through to the classic path */}
+    }
+    return await new Promise((res)=>{
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          const sc=Math.min(1,1024/Math.max(1,img.naturalWidth));
+          const c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(img.naturalWidth*sc));
+          c.height=Math.max(1,Math.round(img.naturalHeight*sc));
+          const ctx=c.getContext&&c.getContext('2d');
+          if(!ctx)return res(null);
+          ctx.drawImage(img,0,0,c.width,c.height);
+          c.toBlob(b=>res(b),'image/jpeg',0.8);
+        }catch(_){res(null);}
+      };
+      img.onerror=()=>res(null);
+      img.src=p.url;
+    });
+  })();
+  return Promise.race([work,new Promise(r=>setTimeout(()=>r(null),4000))]);
+}
+function kmzDoc(imgNames){
+  const proj=esc($('tbProject').value.trim()||'GroundPlot stations');
+  const pts=photos.filter(p=>p.lat!=null).map(p=>{
+    const img=imgNames[p.id]?'<img src="files/'+imgNames[p.id]+'" width="360"/><br/>':'';
+    const bits=[p.desc?esc(p.desc):null,
+      p.bearing!=null?('Facing '+Math.round(p.bearing)+'\u00b0 '+cardinal(p.bearing)):null,
+      fmtTime(p.time), esc(p.name)].filter(Boolean).join('<br/>');
+    const icon=p.bearing!=null
+      ?'<Style><IconStyle><heading>'+Math.round(p.bearing)+'</heading>'
+        +'<Icon><href>http://maps.google.com/mapfiles/kml/shapes/arrow.png</href></Icon></IconStyle></Style>'
+      :'<Style><IconStyle><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-circle.png</href></Icon></IconStyle></Style>';
+    return '<Placemark><name>Station '+p.station+'</name>'+icon
+      +'<description><![CDATA['+img+bits+']]></description>'
+      +'<Point><coordinates>'+p.lng+','+p.lat+',0</coordinates></Point></Placemark>';
+  }).join('');
+  const ksegs=trackSegments();
+  const path=ksegs.length
+    ?'<Placemark><name>Walked path</name>'
+      +'<Style><LineStyle><color>ff3b3226</color><width>2</width></LineStyle></Style>'
+      +'<MultiGeometry>'
+      +ksegs.map(s=>'<LineString><tessellate>1</tessellate><coordinates>'
+        +s.map(q=>q[1]+','+q[0]+',0').join(' ')+'</coordinates></LineString>').join('')
+      +'</MultiGeometry></Placemark>'
+    :'';
+  return '<?xml version="1.0" encoding="UTF-8"?>'
+    +'<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
+    +'<name>'+proj+'</name>'+pts+path+'</Document></kml>';
+}
+async function exportKMZ(){
+  if(!proGate())return;
+  if(!window.JSZip){notice('JSZip failed to load \u2014 cannot build the KMZ.',true);return;}
+  const located=photos.filter(p=>p.lat!=null);
+  if(!located.length){notice('No geographic coordinates to export \u2014 KMZ uses map (lat/long) positions.');return;}
+  const b=$('kmzBtn'); b.disabled=true; const bt=b.textContent; b.textContent='Packing\u2026';
+  try{
+    const zip=new JSZip();
+    const imgNames={};
+    const blobs=await Promise.all(located.map(p=>kmzImage(p)));
+    located.forEach((p,i)=>{
+      if(blobs[i]){
+        const nm='stn_'+p.station+'.jpg';
+        imgNames[p.id]=nm;
+        zip.file('files/'+nm,blobs[i]);
+      }
+    });
+    zip.file('doc.kml',kmzDoc(imgNames));
+    const out=await zip.generateAsync({type:'blob',mimeType:'application/vnd.google-earth.kmz'});
+    const nm=($('tbProject').value.trim()||'groundplot').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'groundplot';
+    dl(out,nm+'-stations.kmz');
+    notice('KMZ saved \u2014 the client double-clicks it and Google Earth opens with your stations, photos and walked path.');
+  }catch(err){notice('KMZ failed ('+err.message+').',true);}
+  finally{b.disabled=false;b.textContent=bt;}
+}
 function exportKML(){
   if(!proGate())return;
   const n=photos.filter(p=>p.lat!=null).length;
@@ -5390,6 +5593,7 @@ function buildPhotoSheets(){
   });
   $('coordBtn').textContent='Coords: '+(coordFmt()==='utm'?'UTM':'lat/long');
   $('kmlBtn').addEventListener('click',exportKML);
+  $('kmzBtn').addEventListener('click',exportKMZ);
   $('shpBtn').addEventListener('click',exportSHP);
   $('docxBtn').addEventListener('click',exportDOCX);
   $('measBtn').addEventListener('click',measToggle);
@@ -5515,6 +5719,14 @@ function buildPhotoSheets(){
     const sh=fig.sel>=0?figAnn[fig.sel]:null;
     if(sh&&['line','arrow','path'].indexOf(sh.type)>=0){
       sh.dash=fig.dash; renderFigAnn(); scheduleAutosave(); figCommit();
+    }
+  }));
+  document.querySelectorAll('.fig-fill').forEach(b=>b.addEventListener('click',()=>{
+    fig.fill=b.dataset.fill;
+    document.querySelectorAll('.fig-fill').forEach(t=>t.classList.toggle('on',t===b));
+    const sh=fig.sel>=0?figAnn[fig.sel]:null;
+    if(sh&&sh.type==='polygon'){
+      sh.fill=fig.fill; renderFigAnn(); scheduleAutosave(); figCommit();
     }
   }));
   $('figArr2').addEventListener('click',()=>{
@@ -5686,6 +5898,7 @@ function buildPhotoSheets(){
   /* debug/testing hook (read-only view of state) */
   window._sightline={ get photos(){return photos}, get map(){return map},
     get figAnn(){return figAnn}, fig:fig,
+    get track(){return track}, get trackShow(){return trackShow},
     cacheTiles:cacheTilesForCurrentView, tileUrlsForBounds:tileUrlsForBounds,
     cam:{get offset(){return camOffset}, get heading(){return camHeading},
          set raw(v){camHeadingRaw=v; camHeading=wrap360(v+camOffset); updateCamChips();}} };

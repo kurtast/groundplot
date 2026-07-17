@@ -42,7 +42,7 @@ assert(el&&el.querySelector('svg').getAttribute('width')==='44','shrunken SVG ac
 assert(el.querySelector('text').getAttribute('font-size')==='15','number bumped up inside the small pin (stays legible)');
 
 /* rays are untouched by the shrink — still constant length */
-const rays=[...document.querySelectorAll('#map path[stroke="#F25C05"][stroke-width="2.5"]')];
+const rays=[...document.querySelectorAll('#map path[stroke="#F25C05"]')].filter(p=>['2','2.5'].includes(p.getAttribute('stroke-width')));
 assert(rays.length===4,'facing rays still drawn for all four');
 
 /* zoom in: 12 m ≈ 105px at z20 — room again → pins grow back */
