@@ -349,17 +349,18 @@ tr.no-rep .fname{text-decoration:line-through}
 #planScale .bar{height:5px;border:1.5px solid var(--ink);border-top:none;margin-top:2px}
 .grp-pop{max-width:250px}
 .grp-pop .gp-h{font-family:var(--head);font-weight:700;font-size:13px;margin-bottom:6px}
-.grp-pop .gp-row{display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid var(--line)}
+.grp-pop .gp-row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
 .grp-pop .gp-row img,.grp-pop .gp-row .gp-nopr{width:44px;height:34px;object-fit:cover;border-radius:2px;border:1px solid var(--line);flex:none}
 .grp-pop .gp-nopr{font-family:var(--mono);font-size:7px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;text-align:center}
 .grp-pop .gp-t{flex:1;min-width:0;font-size:12px;line-height:1.3}
 .grp-pop .gp-t b{font-family:var(--mono)}
-.grp-pop .gp-hd{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
-.grp-pop .gp-desc{display:block;color:var(--ink-soft);font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grp-pop button{
-  flex:none;font-family:var(--head);font-weight:600;font-size:11px;
+.grp-pop .gp-hd{display:flex;align-items:center;gap:7px}
+.grp-pop .gp-desc{display:block;color:var(--ink-soft);font-size:11px;margin:1px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-pop .gp-btns{display:flex;gap:5px;margin-top:5px}
+.grp-pop .gp-btns button{
+  flex:1;font-family:var(--head);font-weight:600;font-size:11px;
   border:1.5px solid var(--orange);color:var(--orange);background:#fff;
-  border-radius:3px;padding:5px 7px;cursor:pointer;
+  border-radius:3px;padding:5px 4px;cursor:pointer;white-space:nowrap;
 }
 .grp-pop button.gp-split{border-color:var(--ink-faint);color:var(--ink-soft)}
 .acc-sw{width:34px;height:34px;border-radius:4px;border:2px solid var(--line);cursor:pointer;padding:0}
@@ -382,10 +383,9 @@ tr.no-rep .fname{text-decoration:line-through}
 #xferLink{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-soft);margin:6px 0;user-select:all}
 .dir-g{display:inline-flex;vertical-align:-3px}
 .dir-g svg{display:block}
-.stn-pop .d-dir{display:flex;align-items:center;gap:5px;margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
-.gp-dir{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
-.gp-dir i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-soft)}
-.gp-dir .dir-g{flex:none}
+.stn-pop .d-dir{display:flex;align-items:center;gap:6px;margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.stn-pop .d-dir .dc{font-weight:700;font-size:10px;color:#fff;background:var(--orange);border-radius:2px;padding:1px 6px;letter-spacing:.04em}
+.gp-dir{font-family:var(--mono);font-weight:700;font-size:10px;color:#fff;background:var(--orange);border-radius:2px;padding:1px 5px;flex:none;letter-spacing:.04em}
 .gp-move{float:right;font-family:var(--head);font-weight:600;font-size:11px;padding:3px 8px;background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer;margin-left:8px}
 .gp-move:active{background:var(--orange);color:#fff}
 .sp-btns{display:flex;gap:6px;margin-top:7px}
@@ -1239,7 +1239,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v44'; /* bumped in lockstep with sw.js each release */
+const GP_BUILD='groundplot-v45'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1789,7 +1789,7 @@ function groupPopupEl(members){
     head.appendChild(b);
     if(m.bearing!=null){
       const dg=document.createElement('span'); dg.className='gp-dir';
-      dg.innerHTML=dirGlyph(m.bearing,13)+'<i>'+Math.round(m.bearing)+'° '+cardinal(m.bearing)+'</i>';
+      dg.textContent=cardinal(m.bearing);
       dg.title='camera facing '+Math.round(m.bearing)+'° '+cardinal(m.bearing);
       head.appendChild(dg);
     }
@@ -1799,19 +1799,21 @@ function groupPopupEl(members){
       sp.textContent=m.desc; sp.title=m.desc;
       t.appendChild(sp);
     }
-    row.appendChild(t);
+    const btns=document.createElement('div'); btns.className='gp-btns';
     const vb=document.createElement('button'); vb.type='button'; vb.textContent='Photo';
     vb.title='Open this photo full-size';
     vb.addEventListener('click',()=>{ if(map)map.closePopup(); openLightbox(m); });
-    row.appendChild(vb);
+    btns.appendChild(vb);
     const sb=document.createElement('button'); sb.type='button'; sb.className='gp-split'; sb.textContent='Split';
     sb.title='Pull this station out of the group';
     sb.addEventListener('click',()=>splitFromGroup(m));
-    row.appendChild(sb);
+    btns.appendChild(sb);
     const rt=document.createElement('button'); rt.type='button'; rt.textContent='Retake';
     rt.title='Reopen the camera with this photo ghosted so you can repeat the shot';
     rt.addEventListener('click',()=>retakePhoto(m));
-    row.appendChild(rt);
+    btns.appendChild(rt);
+    t.appendChild(btns);
+    row.appendChild(t);
     d.appendChild(row);
   });
   const hint=document.createElement('div'); hint.className='gp-hint';
@@ -1895,8 +1897,8 @@ function stationPopupHTML(p,peek){
   return '<div class="stn-pop">'+img
     +'<div class="t">Station '+p.station+'</div>'
     +(p.bearing!=null
-      ?'<div class="d-dir">'+dirGlyph(p.bearing,15)
-        +'<span>'+Math.round(p.bearing)+'° '+cardinal(p.bearing)+' facing</span></div>'
+      ?'<div class="d-dir"><span class="dc">'+cardinal(p.bearing)+'</span>'
+        +'<span>facing '+Math.round(p.bearing)+'°</span></div>'
       :'')
     +(p.desc?'<div class="d">'+esc(p.desc)+'</div>':'')
     +'<div class="m">'+(pos?coordText(pos):'not located')
