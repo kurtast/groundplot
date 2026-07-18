@@ -1237,7 +1237,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v42'; /* bumped in lockstep with sw.js each release */
+const GP_BUILD='groundplot-v43'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -5314,6 +5314,19 @@ async function focusMapForPrint(){
     setTimeout(finish,1200);
   });
 }
+async function waitForPrintImages(){
+  /* first-print race: plate photos hadn't decoded when the dialog opened */
+  const imgs=[...document.querySelectorAll('#sheetPages img, #coverPage img, #printDup img, #titleblock img, #sheet img')];
+  if(!imgs.length)return;
+  await Promise.race([
+    Promise.allSettled(imgs.map(im=>{
+      if(im.complete&&im.naturalWidth)return Promise.resolve();
+      if(im.decode)return im.decode().catch(()=>{});
+      return new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true});});
+    })),
+    new Promise(r=>setTimeout(r,3000)) /* never hold printing hostage */
+  ]);
+}
 function restorePrintView(){
   if(printSavedView&&map)map.setView(printSavedView.center,printSavedView.zoom,{animate:false});
   printSavedView=null;
@@ -5819,6 +5832,7 @@ function buildPhotoSheets(){
   $('printBtn').addEventListener('click',async()=>{
     await focusMapForPrint();
     preparePrintFigures();
+    await waitForPrintImages();
     window.print();
   });
   $('proPrevBtn').addEventListener('click',async()=>{
@@ -5827,6 +5841,7 @@ function buildPhotoSheets(){
     document.body.classList.add('pro-preview');
     await focusMapForPrint();
     preparePrintFigures();
+    await waitForPrintImages();
     window.print();
   });
   window.addEventListener('beforeprint',preparePrintFigures);

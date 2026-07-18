@@ -31,7 +31,7 @@ const map=window._sightline.map;
 /* ---- 1. print button re-centres on the stations ---- */
 map.setView([40,-100],4,{animate:false}); /* wander off somewhere else */
 document.getElementById('printBtn').click();
-await new Promise(r=>setTimeout(r,1800)); /* focus wait + prepare */
+await new Promise(r=>setTimeout(r,5600)); /* focus wait + prepare + image-decode wait */
 assert(printed===1,'print dialog invoked');
 const c=map.getCenter();
 assert(Math.abs(c.lat-53.505)<0.02&&Math.abs(c.lng+113.495)<0.02,
@@ -52,7 +52,7 @@ assert(document.getElementById('prevStamp').textContent.includes('PRO PREVIEW'),
 assert(document.getElementById('prevStamp').textContent.includes('groundplot.ca'),'stamp points at the store');
 
 pv.click();
-await new Promise(r=>setTimeout(r,1800));
+await new Promise(r=>setTimeout(r,5600));
 assert(printed===2,'preview invokes the print dialog');
 assert(document.body.classList.contains('pro-preview'),'preview class on body while printing');
 assert(document.getElementById('coverPage')!==null,'cover page built for the preview (no license, no cover setting)');
@@ -66,7 +66,7 @@ assert(document.getElementById('coverPage')===null&&document.getElementById('she
 
 /* a normal free print right after must NOT include Pro pages */
 document.getElementById('printBtn').click();
-await new Promise(r=>setTimeout(r,1800));
+await new Promise(r=>setTimeout(r,5600));
 assert(document.getElementById('coverPage')===null&&document.getElementById('sheetPages')===null,'regular free print stays free (no leftover preview)');
 window.dispatchEvent(new window.Event('afterprint'));
 await new Promise(r=>setTimeout(r,100));
@@ -76,6 +76,11 @@ window.localStorage.setItem('sl_license','GR:REPO-TEST'); /* cached, pre-verifie
 window.applyLicenseUI();
 assert(document.getElementById('proPrevBtn').hidden===true,'Pro users: preview button gone');
 
+
+/* first-print race: the dialog must not open before plate images decode (3s cap) */
+const srcTxt2=fs.readFileSync(APP+'/index.html','utf8');
+assert(srcTxt2.includes('await waitForPrintImages();\n    window.print();'),'print waits for images before opening the dialog');
+assert(srcTxt2.includes("setTimeout(r,3000)) /* never hold printing hostage */"),'with a 3s cap so printing can never hang');
 server.close();
 if(fails){console.error(fails+' FAILURES');process.exit(1);}
 console.log('PRINT POLISH TESTS PASS');
