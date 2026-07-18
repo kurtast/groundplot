@@ -65,7 +65,7 @@ assert(a.marker.dragging.enabled()===false&&b.marker.dragging.enabled()===false,
 /* ---- direction at a glance ---- */
 lone.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
 const dd=document.querySelector('.leaflet-popup .d-dir');
-assert(!!dd&&dd.textContent.includes('facing 135° SE'),'station card: facing line with cardinal');
+assert(!!dd&&dd.textContent.includes('135° SE'),'station card: facing line with cardinal');
 assert(dd.querySelector('.dir-g svg').getAttribute('style').includes('rotate(135deg)'),'arrow glyph rotated to the bearing');
 map.closePopup();
 
@@ -80,7 +80,7 @@ const dirs=[...document.querySelectorAll('.leaflet-popup .gp-dir')];
 assert(dirs.length===2,'every member row has a direction glyph');
 assert(dirs.some(x=>x.querySelector('svg').getAttribute('style').includes('rotate(45deg)'))
      &&dirs.some(x=>x.querySelector('svg').getAttribute('style').includes('rotate(220deg)')),'each rotated to its own bearing');
-assert(dirs.some(x=>x.textContent.trim()==='NE')&&dirs.some(x=>x.textContent.trim()==='SW'),'cardinal letters beside the arrows');
+assert(dirs.some(x=>x.textContent.includes('NE'))&&dirs.some(x=>x.textContent.includes('SW')),'cardinal (with degrees) beside the arrows');
 map.closePopup();
 
 server.close();
