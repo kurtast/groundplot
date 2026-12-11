@@ -5378,15 +5378,34 @@ function sizeMapForPrint(on){
   }
   if(map)map.invalidateSize({animate:false,pan:false});
 }
+/* What the report figure frames: the stations, plus the walked path only where it
+   is near them. The path records whenever the camera or the location dot is on,
+   so it can hold the drive to site or a GPS jump; framing all of it zoomed a
+   one-spot site out to a 100 km view with the stations lost in one blob. */
+function framePoints(){
+  const st=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
+  const tr=(trackShow&&!isPlanMode())?track.filter(q=>!q.brk&&q.lat!=null).map(q=>[q.lat,q.lng]):[];
+  if(!st.length)return tr;
+  let diag=0;
+  if(st.length>1){
+    const la=st.map(q=>q[0]), ln=st.map(q=>q[1]);
+    diag=distMeters(Math.min(...la),Math.min(...ln),Math.max(...la),Math.max(...ln));
+  }
+  const reach=Math.max(300,diag*0.5); /* metres of path kept around the stations */
+  return st.concat(tr.filter(t=>st.some(q=>distMeters(q[0],q[1],t[0],t[1])<=reach)));
+}
 async function focusMapForPrint(){
   if(!map)return;
-  const pts=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
-  if(trackShow&&!isPlanMode())track.forEach(q=>pts.push([q.lat,q.lng]));
+  const pts=framePoints();
   if(!pts.length)return;
   printSavedView={center:map.getCenter(),zoom:map.getZoom()};
   sizeMapForPrint(true);
-  if(pts.length===1)map.setView(pts[0],17,{animate:false});
-  else map.fitBounds(L.latLngBounds(pts),{padding:[70,70],maxZoom:19,animate:false});
+  const bb=L.latLngBounds(pts);
+  /* one spot (a single pad photographed from the middle): same framing as a single
+     station, so the imagery has detail and the pad has some context around it */
+  if(pts.length===1||distMeters(bb.getSouth(),bb.getWest(),bb.getNorth(),bb.getEast())<60)
+    map.setView(bb.getCenter(),17,{animate:false});
+  else map.fitBounds(bb,{padding:[70,70],maxZoom:19,animate:false});
   /* give the new tiles a beat to arrive so the figure doesn't print grey */
   await new Promise(res=>{
     let done=false;
@@ -5529,7 +5548,9 @@ async function buildPrintFrame(widthPx){
   const extra=document.createElement('style');
   extra.textContent='html,body{margin:0 !important;padding:0 !important;background:#fff !important;overflow:visible !important}'
     +'#printFooter,#prevStamp{display:none !important}'
-    +'.stn-icon svg{filter:none !important}';
+    +'.stn-icon svg{filter:none !important}'
+    /* a tile caught mid fade-in would come out see-through */
+    +'.leaflet-tile{opacity:1 !important;transition:none !important}';
   (root.querySelector('head')||root).appendChild(extra);
   const ifr=document.createElement('iframe');
   ifr.setAttribute('aria-hidden','true'); ifr.tabIndex=-1;
@@ -5641,6 +5662,17 @@ function buildPdfBlob(pages,pageWmm,pageHmm,info){
   push(enc(x));
   return new Blob(parts,{type:'application/pdf'});
 }
+/* a PDF is a snapshot: give every visible map tile layer time to finish (field
+   connections are slow), capped so a dead connection can't hang the button */
+function waitForMapTiles(ms){
+  if(!map)return Promise.resolve();
+  const ls=[]; map.eachLayer(l=>{ if(l instanceof L.GridLayer&&l.isLoading&&l.isLoading())ls.push(l); });
+  if(!ls.length)return Promise.resolve();
+  return Promise.race([
+    Promise.all(ls.map(l=>new Promise(r=>{ l.once('load',r); if(!l.isLoading())r(); }))),
+    new Promise(r=>setTimeout(r,ms))
+  ]).then(()=>new Promise(r=>setTimeout(r,300))); /* let the last tiles paint */
+}
 function pdfFileName(){
   const nm=($('tbProject').value.trim()||'groundplot').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'groundplot';
   return nm+'-photo-location-plan.pdf';
@@ -5655,6 +5687,7 @@ async function buildReportPDF(onStep){
   let ifr=null;
   try{
     await focusMapForPrint();
+    await waitForMapTiles(8000);
     preparePrintFigures();
     await waitForPrintImages();
     const info={title:document.title, left:$('pfLeft').textContent, right:$('pfRight').textContent};
