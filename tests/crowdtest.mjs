@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
@@ -27,7 +28,7 @@ const b=window.addCapturedPhoto(blob,at(53.5+12*M,-113.5),225,new Date());
 const c=window.addCapturedPhoto(blob,at(53.5+24*M,-113.5),200,new Date());
 const far=window.addCapturedPhoto(blob,at(53.6,-113.6),90,new Date());
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
-const map=window._sightline.map;
+const map=window._groundplot.map;
 assert([a,b,c].every(p=>p.clusterSize===1),'12 m spacing: separate pins, not a ring');
 
 const iconSize=p=>p.marker.options.icon.options.iconSize[0];

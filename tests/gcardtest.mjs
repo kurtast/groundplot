@@ -12,12 +12,13 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
 let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
-const sl=window._sightline;
+const sl=window._groundplot;
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 const M=1/110540;

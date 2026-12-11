@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
@@ -35,8 +36,8 @@ btn.click(); await new Promise(r=>setTimeout(r,60));
 assert(mailed&&mailed.startsWith('mailto:kpettersen70@gmail.com'),'opens the mail app to the right address');
 const body=decodeURIComponent(mailed.split('&body=')[1]);
 assert(body.includes('What I did:')&&body.includes('What happened:')&&body.includes('What I expected:'),'the three questions are pre-typed');
-assert(/GroundPlot v\d+/.test(body),'diagnostics carry the build number');
-assert(body.includes('2 photos')&&body.includes('map mode')&&body.includes('Pro: no'),'diagnostics carry app state: '+body.split('---')[1].split('\n')[1]);
+assert(/GroundPlot \d+\.\d+\.\d+ \(v\d+\)/.test(body),'diagnostics carry the release version and build number');
+assert(body.includes('2 photos')&&body.includes('map mode')&&body.includes('Pro: no'),'diagnostics carry app state: '+body.split('---')[2].split('\n')[1]);
 assert(body.includes('Device: ')&&body.includes('Screen: '),'device + screen recorded');
 assert(!/GP-[A-Z0-9]{5}-/.test(body),'no license key ever leaks into a report');
 
