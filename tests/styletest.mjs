@@ -23,7 +23,7 @@ let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} els
 const css=document.querySelector('style').textContent;
 
 /* ---- THE BUG: the three modals actually appear now ---- */
-assert(css.includes('#proModal,#repModal,#projModal,#offModal,#jobModal{position:fixed'),'Report setup / Projects / Offline maps / Job details modals get real overlay CSS (they used to render at page bottom)');
+assert(css.includes('#proModal,#repModal,#projModal,#offModal,#jobModal,#moveModal{position:fixed'),'Report setup / Projects / Offline maps / Job details modals get real overlay CSS (they used to render at page bottom)');
 
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
