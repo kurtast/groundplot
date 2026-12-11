@@ -575,6 +575,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .proj-acts{display:flex;gap:6px;flex-wrap:wrap}
 .proj-acts .proj-del{color:var(--ink-soft);border-color:var(--ink-faint)}
 .proj-empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+.proj-tools{display:flex;gap:8px;margin:0 0 8px}
+.proj-tools[hidden]{display:none}
+.pro-card .proj-tools input{flex:1;min-width:0;margin:0}
+.proj-tools select{font-family:var(--mono);font-size:14px;padding:8px;border:1px solid var(--line);border-radius:3px;background:var(--white);max-width:45%}
 #tbJob{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--ink);border-top:none;font-size:13px}
 #tbJob .cell{border-right:1px solid var(--ink);padding:6px 10px 7px;min-width:0}
 #tbJob .cell:last-child{border-right:none}
@@ -1004,7 +1008,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.5.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.5.1</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1147,6 +1151,15 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
        To move a job to another device, use <b>Save project file</b>.</p>
     <div class="pro-row" style="margin:4px 0 8px">
       <button id="projNew" class="btn primary" type="button">+ New project</button>
+    </div>
+    <div id="projTools" class="proj-tools" hidden>
+      <input id="projSearch" type="search" placeholder="Search job no., client, location" autocomplete="off" aria-label="Search projects">
+      <select id="projSort" aria-label="Sort projects">
+        <option value="recent">Last worked on</option>
+        <option value="name">Job no. / name</option>
+        <option value="date">Visit date</option>
+        <option value="client">Client</option>
+      </select>
     </div>
     <div id="projList"></div>
     <div class="pro-row">
@@ -1322,8 +1335,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.5.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v51'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.5.1'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v52'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -3710,6 +3723,17 @@ async function projWriteChecked(id,meta,files,plan){
   const m2=await idbGet('pm:'+id), f2=await idbGet('pf:'+id);
   if(!m2||!sameFiles(files,f2))throw new Error('copy did not read back');
 }
+/* list entries from 1.4.x carry no client / location / visit date: fill them in once */
+async function backfillIndex(){
+  const idx=await projIndex(); let changed=false;
+  for(const e of idx){
+    if(e.date!==undefined)continue;
+    const m=await idbGet('pm:'+e.id); if(!m)continue;
+    const j=jobFromMeta(m,e);
+    e.client=j.client; e.loc=j.loc; e.date=j.date; changed=true;
+  }
+  if(changed)await idbPut('projIndex',idx);
+}
 async function migrateOldStorage(){
   /* 1 · "Save current as project" snapshots */
   for(const e of await projIndex()){
@@ -3774,7 +3798,8 @@ function autosaveNow(){
     try{
       await idbPut('pm:'+id,meta);
       if(withFiles){ await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan); }
-      await projIndexPut({id,name:projDisplayName(),client:reportCfg.client||'',savedAt:Date.now(),count:photos.length});
+      await projIndexPut({id,name:projDisplayName(),client:reportCfg.client||'',loc:reportCfg.lsd||'',
+        date:$('tbDate').value.trim(),savedAt:Date.now(),count:photos.length});
       await idbSet('curProj',id);
     }catch(err){
       if(withFiles)autoFilesDirty=true;
@@ -3877,7 +3902,7 @@ async function submitJobForm(){
     await projSerial(async()=>{
       const meta=await idbGet('pm:'+f.id); if(!meta)return;
       await idbPut('pm:'+f.id,applyJobToMeta(meta,d));
-      await projIndexPut({id:f.id,name:d.name||'Untitled site',client:d.client});
+      await projIndexPut({id:f.id,name:d.name||'Untitled site',client:d.client,loc:d.loc,date:d.date});
     });
     await openProjectsModal();
   }
@@ -4027,7 +4052,8 @@ async function duplicateProject(id){
       const nid=newProjId(), nm=((ent&&ent.name)||'Untitled site')+' (copy)';
       const m2=JSON.parse(JSON.stringify(meta)); m2.meta=m2.meta||{}; m2.meta.project=nm;
       await projWriteChecked(nid,m2,files,plan);
-      await projIndexPut({id:nid,name:nm,savedAt:Date.now(),count:files.length});
+      await projIndexPut({id:nid,name:nm,client:(ent&&ent.client)||'',loc:(ent&&ent.loc)||'',date:(ent&&ent.date)||'',
+        savedAt:Date.now(),count:files.length});
     });
     notice('Copy made. It’s in the project list.');
   }catch(err){ notice('Could not copy that project ('+((err&&err.message)||'storage error')+').',true); }
@@ -4050,12 +4076,36 @@ function fmtWhen(t){
   const d=new Date(t); if(isNaN(d))return '';
   return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());
 }
+const PROJ_SORTS={
+  recent:(a,b)=>(b.savedAt||0)-(a.savedAt||0),
+  name:(a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{numeric:true,sensitivity:'base'}),
+  date:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.savedAt||0)-(a.savedAt||0),
+  client:(a,b)=>(!a.client-!b.client)||String(a.client||'').localeCompare(String(b.client||''),undefined,{sensitivity:'base'})
+    ||(b.savedAt||0)-(a.savedAt||0)
+};
+function projSortKey(){ const v=lsGet('gp_projSort'); return PROJ_SORTS[v]?v:'recent'; }
+function projMatches(rec,q){
+  const hay=[rec.name,rec.client,rec.loc,rec.date].join(' ').toLowerCase();
+  return q.split(/\s+/).filter(Boolean).every(t=>hay.includes(t));
+}
 async function renderProjList(){
   const el=$('projList'); el.innerHTML='';
-  const idx=(await projIndex()).slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+  let idx=(await projIndex()).slice();
+  /* the open project's entry may lag a keystroke behind: show what's on screen */
+  const live=idx.find(x=>x.id===curProj);
+  if(live)Object.assign(live,{name:projDisplayName(),client:reportCfg.client||'',loc:reportCfg.lsd||'',date:$('tbDate').value.trim()});
+  $('projTools').hidden=idx.length<2;
   if(!idx.length){
     el.innerHTML='<p class="proj-empty">No projects on this phone yet. Tap <b>New project</b>, or just start adding photos and one is made for you.</p>';
     return;
+  }
+  const q=($('projSearch').value||'').trim().toLowerCase();
+  const sk=projSortKey(); $('projSort').value=sk;
+  idx=idx.filter(r=>!q||projMatches(r,q)).sort(PROJ_SORTS[sk]);
+  if(!idx.length){
+    const p=document.createElement('p'); p.className='proj-empty';
+    p.textContent='No projects match “'+$('projSearch').value.trim()+'”.';
+    el.appendChild(p); return;
   }
   idx.forEach(rec=>{
     const cur=rec.id===curProj;
@@ -4065,8 +4115,10 @@ async function renderProjList(){
     nm.textContent=(cur?projDisplayName():rec.name)||'Untitled site';
     const mt=document.createElement('div'); mt.className='proj-meta';
     const n=cur?photos.length:(rec.count||0);
-    const cl=cur?(reportCfg.client||''):(rec.client||'');
-    mt.textContent=(cur?'Open now · ':'')+(cl?cl+' · ':'')+n+' photo'+(n===1?'':'s')+(rec.savedAt?' · saved '+fmtWhen(rec.savedAt):'');
+    const bits=[cur?'Open now':'',rec.client||'',rec.loc||'',
+      rec.date?'visit '+rec.date:'',n+' photo'+(n===1?'':'s')].filter(Boolean);
+    mt.textContent=bits.join(' · ');
+    if(rec.savedAt)mt.title='Saved '+fmtWhen(rec.savedAt);
     info.appendChild(nm); info.appendChild(mt);
     info.addEventListener('click',()=>openProject(rec.id));
     const acts=document.createElement('div'); acts.className='proj-acts';
@@ -4086,6 +4138,7 @@ async function renderProjList(){
 }
 async function openProjectsModal(){
   if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
+  $('projSearch').value='';
   await renderProjList();
   $('projModal').hidden=false;
 }
@@ -4098,6 +4151,7 @@ async function tryRestoreAutosave(){
   if(!('indexedDB' in window)){projReadyResolve();return;}
   let legacy=null;
   try{ legacy=await migrateOldStorage(); }catch(_){}
+  try{ await backfillIndex(); }catch(_){}
   if(legacy==='legacy'){
     /* could not move it: still show the old session so nothing looks lost */
     const meta=await idbGet('meta'), files=(await idbGet('files'))||[], plan=await idbGet('plan');
@@ -6490,6 +6544,8 @@ function buildPhotoSheets(){
   $('projBtn').addEventListener('click',openProjectsModal);
   $('projNewBtn').addEventListener('click',newProject);
   $('projNew').addEventListener('click',newProject);
+  $('projSearch').addEventListener('input',renderProjList);
+  $('projSort').addEventListener('change',()=>{ lsSet('gp_projSort',$('projSort').value); renderProjList(); });
   $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
   $('jobGo').addEventListener('click',submitJobForm);
   $('jobCancel').addEventListener('click',()=>{ jobForm=null; $('jobModal').hidden=true; });
