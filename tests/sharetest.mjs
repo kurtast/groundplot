@@ -93,8 +93,31 @@ w.close();
 assert(w.sendFile(new w.Blob(['x']),'h.docx',DOCX)===false&&w.__downloads.includes('h.docx'),'no share API: downloads');
 w.close();
 
+/* ---- Send PDF: button wiring + the built-in PDF writer ---- */
+({window:w}=await boot({touch:true,share:true,allow:/\.pdf$/}));
+d=w.document;
+const pb=d.getElementById('pdfBtn');
+assert(pb&&pb.textContent==='Send PDF','phone shows a Send PDF button next to Print');
+assert(pb.disabled,'Send PDF is disabled until there is something to report');
+const jpg=new Uint8Array([0xFF,0xD8,0xFF,0xD9]);
+const pdf=w.buildPdfBlob([{bytes:jpg,w:10,h:20},{bytes:jpg,w:20,h:10}],215.9,279.4,
+  {title:'Smith Well \u2014 (12-34)',left:'Smith Well \u00b7 drawn by KP',right:'2026-12-11'});
+const buf=await new Promise(r=>{const fr=new w.FileReader();fr.onload=()=>r(new Uint8Array(fr.result));fr.readAsArrayBuffer(pdf);});
+const txt=String.fromCharCode(...buf);
+assert(pdf.type==='application/pdf'&&txt.startsWith('%PDF-1.4'),'writer makes a PDF');
+assert(/\/Count 2/.test(txt)&&(txt.match(/\/Type \/Page\b/g)||[]).length===2,'one PDF page per snapshot');
+assert(txt.includes('Page 1 of 2')&&txt.includes('Page 2 of 2'),'footer numbers the pages');
+assert(txt.includes('(Smith Well - \\(12-34\\))'),'title text is escaped and dashes made PDF-safe');
+const sx=+txt.match(/startxref\n(\d+)/)[1];
+assert(txt.slice(sx,sx+4)==='xref','startxref points at the xref table');
+const offs=[...txt.slice(sx).matchAll(/^(\d{10}) 00000 n $/gm)].map(m=>+m[1]);
+assert(offs.length===10&&offs.every((o,i)=>txt.startsWith((i+1)+' 0 obj',o)),'every xref offset lands on its object');
+w.close();
+
 /* service worker cache bumped in lockstep */
 const sw=fs.readFileSync(APP+'/sw.js','utf8');
+const h2c=(fs.readFileSync(APP+'/index.html','utf8').match(/const H2C_URL='([^']+)'/)||[])[1];
+assert(h2c&&sw.includes("'"+h2c+"'"),'PDF builder library is pre-cached by the service worker (works offline)');
 const build=(fs.readFileSync(APP+'/index.html','utf8').match(/const GP_BUILD='([^']+)'/)||[])[1];
 assert(new RegExp("const CACHE\\s*=\\s*'"+build+"'").test(sw),'sw.js cache name matches GP_BUILD ('+build+')');
 
