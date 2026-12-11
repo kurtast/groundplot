@@ -93,8 +93,10 @@ await s.w.openProject('p1700000000000'); await sleep(300);
 assert(s.gp.photos[0].desc==='edited on site','edits save themselves when you switch away (no Save button)');
 
 /* ===== 3 · new project ===== */
-promptAnswers=['Brown battery 7-3'];
-await s.w.newProject(); await sleep(300);
+await s.w.newProject(); await sleep(200);
+assert(!s.d.getElementById('jobModal').hidden&&s.d.getElementById('jobTitle').textContent==='NEW PROJECT','new: opens the job details form');
+s.d.getElementById('jdName').value='Brown battery 7-3';
+s.d.getElementById('jobGo').click(); await sleep(500);
 assert(s.gp.photos.length===0&&s.d.getElementById('tbProject').value==='Brown battery 7-3','new: empty workspace with the name filled in');
 s.w.addCapturedPhoto(new s.w.Blob(['y'],{type:'image/jpeg'}),at(52,-114),45,new Date(2026,11,11,10,0,0));
 s.w.renumberAndRender(); await sleep(200); await s.w.flushAutosave();
