@@ -575,10 +575,20 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .proj-acts{display:flex;gap:6px;flex-wrap:wrap}
 .proj-acts .proj-del{color:var(--ink-soft);border-color:var(--ink-faint)}
 .proj-empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
-.proj-tools{display:flex;gap:8px;margin:0 0 8px}
+.proj-tools{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.proj-tools #projSearch{flex:1 1 100%}
+.proj-show{display:flex;flex:3 1 220px;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.proj-show button{flex:1;font-family:var(--mono);font-size:12px;padding:7px 6px;border:0;border-right:1px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer}
+.proj-show button:last-child{border-right:0}
+.proj-show button.on{background:var(--ink);color:var(--white)}
+.pro-card select.proj-status{width:auto;margin:0;font-family:var(--mono);font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--white);color:var(--ink)}
+.pro-card .proj-tools #projSort{width:auto;margin:0;flex:1 1 140px}
+.pro-card .st-sent select.proj-status{border-color:#2F7D4A;color:#2F7D4A;font-weight:700}
+.pro-card .st-archived select.proj-status{color:var(--ink-soft)}
+.proj-row.st-archived .proj-name{color:var(--ink-soft)}
 .proj-tools[hidden]{display:none}
 .pro-card .proj-tools input{flex:1;min-width:0;margin:0}
-.proj-tools select{font-family:var(--mono);font-size:14px;padding:8px;border:1px solid var(--line);border-radius:3px;background:var(--white);max-width:45%}
+.proj-tools #projSort{font-family:var(--mono);font-size:16px;padding:7px;border:1px solid var(--line);border-radius:3px;background:var(--white)}
 #tbJob{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--ink);border-top:none;font-size:13px}
 #tbJob .cell{border-right:1px solid var(--ink);padding:6px 10px 7px;min-width:0}
 #tbJob .cell:last-child{border-right:none}
@@ -1008,7 +1018,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.5.1</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.5.2</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1154,6 +1164,11 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     </div>
     <div id="projTools" class="proj-tools" hidden>
       <input id="projSearch" type="search" placeholder="Search job no., client, location" autocomplete="off" aria-label="Search projects">
+      <div id="projShow" class="proj-show" role="group" aria-label="Show">
+        <button type="button" data-show="active">Active</button>
+        <button type="button" data-show="archived">Archived</button>
+        <button type="button" data-show="all">All</button>
+      </div>
       <select id="projSort" aria-label="Sort projects">
         <option value="recent">Last worked on</option>
         <option value="name">Job no. / name</option>
@@ -1335,8 +1350,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.5.1'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v52'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.5.2'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v53'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -4083,6 +4098,14 @@ const PROJ_SORTS={
   client:(a,b)=>(!a.client-!b.client)||String(a.client||'').localeCompare(String(b.client||''),undefined,{sensitivity:'base'})
     ||(b.savedAt||0)-(a.savedAt||0)
 };
+const PROJ_STATUS={active:'In progress',sent:'Sent',archived:'Archived'};
+const projStatus=r=>PROJ_STATUS[r&&r.status]?r.status:'active';
+function projShowKey(){ const v=lsGet('gp_projShow'); return ['active','archived','all'].includes(v)?v:'active'; }
+async function setProjStatus(id,st){
+  if(!PROJ_STATUS[st])return;
+  await projSerial(()=>projIndexPut({id,status:st}));
+  await renderProjList();
+}
 function projSortKey(){ const v=lsGet('gp_projSort'); return PROJ_SORTS[v]?v:'recent'; }
 function projMatches(rec,q){
   const hay=[rec.name,rec.client,rec.loc,rec.date].join(' ').toLowerCase();
@@ -4094,22 +4117,36 @@ async function renderProjList(){
   /* the open project's entry may lag a keystroke behind: show what's on screen */
   const live=idx.find(x=>x.id===curProj);
   if(live)Object.assign(live,{name:projDisplayName(),client:reportCfg.client||'',loc:reportCfg.lsd||'',date:$('tbDate').value.trim()});
-  $('projTools').hidden=idx.length<2;
+  const nArch=idx.filter(r=>projStatus(r)==='archived').length;
+  $('projTools').hidden=idx.length<2&&!nArch;
+  const show=projShowKey();
+  document.querySelectorAll('#projShow button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.show===show);
+    if(b.dataset.show==='active')b.textContent='Active ('+(idx.length-nArch)+')';
+    if(b.dataset.show==='archived')b.textContent='Archived ('+nArch+')';
+  });
   if(!idx.length){
     el.innerHTML='<p class="proj-empty">No projects on this phone yet. Tap <b>New project</b>, or just start adding photos and one is made for you.</p>';
     return;
   }
   const q=($('projSearch').value||'').trim().toLowerCase();
   const sk=projSortKey(); $('projSort').value=sk;
-  idx=idx.filter(r=>!q||projMatches(r,q)).sort(PROJ_SORTS[sk]);
+  /* a search looks through every job, archived too; the open job always shows */
+  const inView=r=>{ if(q||show==='all')return true;
+    const arch=projStatus(r)==='archived';
+    return show==='archived'?arch:(!arch||r.id===curProj); };
+  idx=idx.filter(r=>inView(r)&&(!q||projMatches(r,q))).sort(PROJ_SORTS[sk]);
   if(!idx.length){
     const p=document.createElement('p'); p.className='proj-empty';
-    p.textContent='No projects match “'+$('projSearch').value.trim()+'”.';
+    p.textContent=q?'No projects match “'+$('projSearch').value.trim()+'”.'
+      :show==='archived'?'No archived projects. Set a finished job to Archived to tuck it away here.'
+      :'Every project is archived. Tap Archived to see them.';
     el.appendChild(p); return;
   }
   idx.forEach(rec=>{
     const cur=rec.id===curProj;
-    const row=document.createElement('div'); row.className='proj-row'+(cur?' cur':''); row.dataset.id=rec.id;
+    const st=projStatus(rec);
+    const row=document.createElement('div'); row.className='proj-row st-'+st+(cur?' cur':''); row.dataset.id=rec.id;
     const info=document.createElement('button'); info.type='button'; info.className='proj-info';
     const nm=document.createElement('div'); nm.className='proj-name';
     nm.textContent=(cur?projDisplayName():rec.name)||'Untitled site';
@@ -4122,6 +4159,10 @@ async function renderProjList(){
     info.appendChild(nm); info.appendChild(mt);
     info.addEventListener('click',()=>openProject(rec.id));
     const acts=document.createElement('div'); acts.className='proj-acts';
+    const sel=document.createElement('select'); sel.className='proj-status'; sel.setAttribute('aria-label','Status');
+    Object.keys(PROJ_STATUS).forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=PROJ_STATUS[k]; sel.appendChild(o); });
+    sel.value=st; sel.addEventListener('change',()=>setProjStatus(rec.id,sel.value));
+    acts.appendChild(sel);
     const mk=(label,cls,fn)=>{const b=document.createElement('button'); b.type='button';
       b.className='pin-btn '+cls; b.textContent=label; b.addEventListener('click',fn); acts.appendChild(b);};
     if(!cur)mk('Open','proj-open',()=>openProject(rec.id));
@@ -6545,6 +6586,7 @@ function buildPhotoSheets(){
   $('projNewBtn').addEventListener('click',newProject);
   $('projNew').addEventListener('click',newProject);
   $('projSearch').addEventListener('input',renderProjList);
+  document.querySelectorAll('#projShow button').forEach(b=>b.addEventListener('click',()=>{ lsSet('gp_projShow',b.dataset.show); renderProjList(); }));
   $('projSort').addEventListener('change',()=>{ lsSet('gp_projSort',$('projSort').value); renderProjList(); });
   $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
   $('jobGo').addEventListener('click',submitJobForm);
