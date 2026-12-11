@@ -55,7 +55,7 @@ assert(s2.w._groundplot.photos.length===1,'accidental exit costs nothing — pho
 assert(s2.w._groundplot.photos[0].desc==='flare stack, facing east','the last-second edit survived (flushed on hide)');
 const n2=[...s2.d.querySelectorAll('#notices .notice')].map(x=>x.textContent).join(' ');
 assert(/Restored your last session/.test(n2),'a notice says what happened');
-assert(/Start fresh/.test(n2),'with a Start fresh way out');
+assert(/Projects/.test(n2),'with a way to the project list');
 
 /* boot race: an empty-state autosave fires before the user does anything */
 s2.dom.window.close();
@@ -75,7 +75,7 @@ s4.w.clearAll(); await new Promise(r=>setTimeout(r,600));
 s4.dom.window.close();
 let s5=await boot();
 await new Promise(r=>setTimeout(r,800));
-assert(s5.w._groundplot.photos.length===0,'Clear all is the one thing that truly wipes — and it sticks');
+assert(s5.w._groundplot.photos.length===0,'Clear this project empties the open project — and it sticks');
 const n5=[...s5.d.querySelectorAll('#notices .notice')].map(x=>x.textContent).join(' ');
 assert(!/Restored/.test(n5),'no ghost restore after an intentional clear');
 s5.dom.window.close();
