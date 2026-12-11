@@ -22,7 +22,8 @@ async function boot(){
   const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{
     runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,
     virtualConsole:new VirtualConsole(),
-    beforeParse(w){ w.indexedDB=sharedIDB; w.IDBKeyRange=IDBKeyRange; }
+    beforeParse(w){ w.indexedDB=sharedIDB; w.IDBKeyRange=IDBKeyRange;
+      /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }
   });
   const w=dom.window;
   w.URL.createObjectURL=()=>'blob:f'; w.URL.revokeObjectURL=()=>{};

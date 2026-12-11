@@ -16,7 +16,8 @@ const base=`http://127.0.0.1:${server.address().port}/`;
 let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
 
 async function boot(url){
-  const dom=await JSDOM.fromURL(url,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+  const dom=await JSDOM.fromURL(url,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
   dom.window.URL.createObjectURL=()=>'blob:f'; dom.window.URL.revokeObjectURL=()=>{};
   await new Promise(r=>setTimeout(r,4000));
   return dom;
