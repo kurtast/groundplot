@@ -567,10 +567,28 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 #lbHint{font-family:var(--mono);font-size:11px;color:#8A979F;text-align:center;padding:0 10px 12px}
 
 /* ---------- pro modal ---------- */
-#proModal,#repModal,#projModal,#offModal,#jobModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#proModal,#repModal,#projModal,#offModal,#jobModal,#moveModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #sendModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden],#jobModal[hidden]{display:none}
-#jobModal .pro-card{max-height:92vh;overflow-y:auto}
+#jobModal .pro-card,#moveModal .pro-card{max-height:92vh;overflow-y:auto}
+#moveModal[hidden]{display:none}
+#moveList{max-height:40vh;overflow-y:auto;border-top:1px solid var(--line)}
+.move-row{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.pro-card .move-row input{width:22px;height:22px;margin:0;flex:0 0 auto}
+.move-row .mv-name{flex:1;min-width:0;font-family:var(--head);font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+.badge-pc{display:inline-block;margin:0 6px 0 0;padding:1px 5px;border:1px solid #1E6FD9;border-radius:3px;color:#1E6FD9;font-family:var(--mono);font-size:10.5px;font-weight:700;vertical-align:2px}
+.move-tip{margin:8px 0;padding:8px 10px;background:#F2F5F6;border-left:3px solid var(--orange);font-size:13px;line-height:1.45}
+.move-tip div{margin-top:4px}
+.move-pend{border:1px solid var(--line);padding:8px;margin:6px 0}
+.pro-card .mv-code-in{flex:1;min-width:0;margin:0;text-transform:uppercase;letter-spacing:.12em}
+.mv-ok{color:#2F7D4A;font-weight:700;font-size:13px;margin:4px 0}
+.move-free{display:flex;align-items:center;gap:6px;padding:4px 0}
+.move-free .mv-name{flex:1;min-width:0;font-weight:600;font-size:13.5px}
+.move-result{margin:8px 0;padding:10px;border:2px solid #2F7D4A;font-size:13px;line-height:1.45}
+.move-result.bad{border-color:#B3261E}
+.move-result .bad{color:#B3261E}
+.move-code{font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.18em;text-align:center;margin:8px 0;color:var(--ink)}
 #sendModal[hidden]{display:none}
 #projList{max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
 .proj-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 4px;border-bottom:1px solid var(--line)}
@@ -840,6 +858,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="projBtn" class="btn" type="button">Projects…</button>
         <button id="projNewBtn" class="btn" type="button">New project</button>
         <button id="jobBtn" class="btn" type="button">Job details…</button>
+        <button id="moveBtn" class="btn" type="button" title="Send projects to your PC or another phone, back them up, or import a bundle">Move projects…</button>
         <button id="saveBtn" class="btn" type="button">Save project file</button>
         <button id="openBtn" class="btn" type="button">Open project file</button>
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
@@ -1175,7 +1194,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   <div class="pro-card">
     <h3>PROJECTS</h3>
     <p>Each job saves itself on this phone as you work. Tap a project to open it.
-       To move a job to another device, use <b>Save project file</b>.</p>
+       To move jobs to your PC or another phone, use <b>Move or back up projects</b>.</p>
     <div class="pro-row" style="margin:4px 0 8px">
       <button id="projNew" class="btn primary" type="button">+ New project</button>
     </div>
@@ -1201,14 +1220,43 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <div class="ps-backup"></div>
     </div>
     <div class="pro-row">
-      <button id="projBackup" class="btn" type="button" title="One file with every project, to keep off this phone">Back up all projects</button>
-      <button id="projRestore" class="btn" type="button" title="Add the projects from a backup file">Restore backup…</button>
-      <input id="restoreInput" type="file" accept=".zip,application/zip" hidden>
+      <button id="projMove" class="btn" type="button" title="Send projects to your PC or another phone, back them up, or import a bundle">Move or back up projects…</button>
     </div>
     <div class="pro-row">
       <span class="spacer"></span>
       <button id="projClose" class="btn" type="button">Close</button>
     </div>
+  </div>
+</div>
+
+<!-- move projects modal -->
+<div id="moveModal" class="no-print" hidden>
+  <div class="pro-card">
+    <h3>MOVE PROJECTS</h3>
+    <p>Pack projects into one file with their full-size photos, to move them to your PC or another phone, or to keep as a backup.
+       Nothing leaves this device except through the app you send it with.</p>
+    <div class="pro-row" style="margin:2px 0 6px"><button id="moveAll" class="pin-btn" type="button">Select all</button>
+      <span class="mv-meta" id="moveSum"></span></div>
+    <div id="moveList"></div>
+    <div id="moveStore" class="mv-meta"></div>
+    <div class="pro-row"><button id="moveGo" class="btn primary" type="button" disabled>Send selected…</button></div>
+    <div id="moveTip" class="move-tip" hidden>
+      <b id="moveTipName"></b>
+      <div><b>iPhone:</b> pick AirDrop to send it straight to a Mac, or <b>Save to Files</b> (it lands in Files › Downloads unless you choose a folder), Mail or OneDrive.</div>
+      <div><b>Android:</b> pick Nearby Share, Drive or email, or it lands in your <b>Downloads</b> folder (Files app).</div>
+      <div><b>On the PC:</b> open <b>groundplot.ca/app</b>, then Project › Move projects… › <b>Import a bundle</b>. It checks every photo and shows a code. Type that code below to free up space here.</div>
+    </div>
+    <div id="movePendWrap" hidden>
+      <div class="fld">Free up space after the PC confirms</div>
+      <div id="movePending"></div>
+    </div>
+    <div class="fld">Receive</div>
+    <div class="pro-row"><button id="moveImport" class="btn" type="button">Import a bundle…</button>
+      <input id="moveInput" type="file" accept=".zip,.groundplot,application/zip" hidden></div>
+    <div id="moveImportState" class="mv-meta"></div>
+    <div id="moveResult" class="move-result" hidden></div>
+    <div id="moveRecWrap" hidden><div id="moveReceived"></div></div>
+    <div class="pro-row"><span class="spacer"></span><button id="moveClose" class="btn" type="button">Close</button></div>
   </div>
 </div>
 
@@ -4150,7 +4198,9 @@ async function openProject(id){
   const ok=await loadProjectById(id);
   if(!ok){ notice('That project could not be loaded.',true); if(curProj){curLoaded=true;} return; }
   $('projModal').hidden=true;
-  notice('Opened “'+projDisplayName()+'” — '+photos.length+' photo'+(photos.length===1?'':'s')+'.');
+  const ent=(await projIndex()).find(x=>x.id===id);
+  notice('Opened “'+projDisplayName()+'” — '+photos.length+' photo'+(photos.length===1?'':'s')+'.'
+    +((ent&&ent.archived)?' On PC: only small copies of the photos are here. Send it back from the PC before you print or retake.':''));
 }
 async function renameProject(id){
   const ent=(await projIndex()).find(x=>x.id===id); if(!ent)return;
@@ -4269,6 +4319,8 @@ async function renderProjList(){
       rec.date?'visit '+rec.date:'',n+' photo'+(n===1?'':'s'),rec.bytes?fmtBytes(rec.bytes):''].filter(Boolean);
     mt.textContent=bits.join(' · ');
     if(rec.savedAt)mt.title='Saved '+fmtWhen(rec.savedAt);
+    if(rec.archived){ const bd=document.createElement('span'); bd.className='badge-pc'; bd.textContent='On PC';
+      bd.title='Full-size photos are on your PC; small copies are kept here'; mt.prepend(bd); }
     info.appendChild(nm); info.appendChild(mt);
     info.addEventListener('click',()=>openProject(rec.id));
     const acts=document.createElement('div'); acts.className='proj-acts';
@@ -4335,95 +4387,402 @@ async function renderStorage(){
   lbEl.textContent=lb?'Last backup '+agoText(lb)+'.':(idx.length?'No backup yet.':'');
   lbEl.classList.toggle('due',!!idx.length&&old);
 }
-const backupName=()=>{const t=new Date();return 'groundplot-backup-'+t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate())+'.zip';};
-async function buildBackupBlob(){
-  if(curProj&&curLoaded){ autoFilesDirty=true; scheduleAutosave(); }
+/* ================= move projects between devices (bundles) =================
+   A bundle is a plain .zip, built piece by piece from the photos already in
+   storage, so the whole file is never held in memory (iPhone Safari has little).
+     groundplot-bundle.json   manifest: format + version, every file's size and SHA-256
+     projects/<id>/project.json, photos/<i>_<name>, plan/<name>
+   Nothing is uploaded anywhere: the file goes only where the user sends it.
+   After the receiving device has checked every checksum it shows a short code;
+   typing that code on the sending device is the only way to free up space. */
+const BUNDLE_FORMAT='groundplot-bundle', BUNDLE_VERSION=1;
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+/* SHA-256: the browser's own where it can (needs https), else a small JS one */
+function sha256js(u8){
+  const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const L=u8.length, n=((L+9+63)>>6)<<6, m=new Uint8Array(n); m.set(u8); m[L]=0x80;
+  const dv=new DataView(m.buffer); dv.setUint32(n-4,(L*8)>>>0); dv.setUint32(n-8,Math.floor(L/0x20000000));
+  const W=new Uint32Array(64), r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)W[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=W[i-15],b=W[i-2];W[i]=(W[i-16]+(r(a,7)^r(a,18)^(a>>>3))+W[i-7]+(r(b,17)^r(b,19)^(b>>>10)))>>>0;}
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0;
+      const t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h;
+  }
+  return [...H].map(x=>x.toString(16).padStart(8,'0')).join('');
+}
+async function sha256hex(u8){
+  try{ if(window.crypto&&crypto.subtle&&window.isSecureContext){
+    const d=new Uint8Array(await crypto.subtle.digest('SHA-256',u8));
+    return [...d].map(x=>x.toString(16).padStart(2,'0')).join(''); } }catch(_){}
+  return sha256js(u8);
+}
+const u8of=b=>b.arrayBuffer?b.arrayBuffer().then(x=>new Uint8Array(x))
+  :new Promise((res,rej)=>{const r=new FileReader(); r.onload=()=>res(new Uint8Array(r.result)); r.onerror=()=>rej(r.error); r.readAsArrayBuffer(b);});
+const textOf=async b=>new TextDecoder().decode(await u8of(b));
+const enc=s=>new TextEncoder().encode(s);
+/* zip writer, STORE only: the output Blob just points at the photo Blobs */
+function zipBlob(entries){
+  const parts=[], cd=[]; let off=0;
+  for(const e of entries){
+    const nm=enc(e.name), h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true);
+    h.setUint16(10,0,true); h.setUint16(12,0x21,true);
+    h.setUint32(14,e.crc,true); h.setUint32(18,e.size,true); h.setUint32(22,e.size,true);
+    h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,e.blob);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true);
+    c.setUint16(14,0x21,true); c.setUint32(16,e.crc,true); c.setUint32(20,e.size,true); c.setUint32(24,e.size,true);
+    c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    cd.push(c.buffer,nm);
+    off+=30+nm.length+e.size;
+    if(off>0xFFFFFFF0)throw new Error('bundle over 4 GB: pick fewer projects');
+  }
+  const cdSize=cd.reduce((n,p)=>n+(p.byteLength!=null?p.byteLength:p.length),0);
+  const z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true); z.setUint16(8,entries.length,true); z.setUint16(10,entries.length,true);
+  z.setUint32(12,cdSize,true); z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,z.buffer],{type:'application/zip'});
+}
+/* zip reader: central directory only; each file is a slice of the original Blob */
+async function zipIndex(blob){
+  const tail=await u8of(blob.slice(Math.max(0,blob.size-65557)));
+  let p=-1; for(let i=tail.length-22;i>=0;i--){ if(tail[i]===0x50&&tail[i+1]===0x4b&&tail[i+2]===5&&tail[i+3]===6){p=i;break;} }
+  if(p<0)throw new Error('not a zip file');
+  const t=new DataView(tail.buffer,tail.byteOffset);
+  const n=t.getUint16(p+10,true), cdSize=t.getUint32(p+12,true), cdOff=t.getUint32(p+16,true);
+  const cd=await u8of(blob.slice(cdOff,cdOff+cdSize)), v=new DataView(cd.buffer);
+  const out=new Map(); let q=0;
+  for(let i=0;i<n;i++){
+    if(v.getUint32(q,true)!==0x02014b50)throw new Error('damaged zip');
+    const method=v.getUint16(q+10,true), csz=v.getUint32(q+20,true), usz=v.getUint32(q+24,true);
+    const nl=v.getUint16(q+28,true), xl=v.getUint16(q+30,true), cl=v.getUint16(q+32,true), lo=v.getUint32(q+42,true);
+    const name=new TextDecoder().decode(cd.subarray(q+46,q+46+nl));
+    out.set(name,{method,csz,usz,lo}); q+=46+nl+xl+cl;
+  }
+  return {
+    names:[...out.keys()],
+    async get(name){
+      const e=out.get(name); if(!e)return null;
+      if(e.method!==0)throw new Error('compressed entry');
+      const h=new DataView((await u8of(blob.slice(e.lo,e.lo+30))).buffer);
+      const s=e.lo+30+h.getUint16(26,true)+h.getUint16(28,true);
+      return blob.slice(s,s+e.csz);
+    }
+  };
+}
+function bundleMetaJSON(m,plan){
+  const meta=JSON.parse(JSON.stringify(m));
+  if(meta.plan&&plan&&plan.name)meta.plan.name=plan.name;
+  return JSON.stringify(meta);
+}
+const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+async function bundleCode(man){
+  const h=await sha256hex(enc(man.bundleId+':'+man.projects.map(p=>p.files.map(f=>f.sha256).join(',')).join(';')));
+  let s=''; for(let i=0;i<6;i++)s+=CODE_ABC[parseInt(h.slice(i*2,i*2+2),16)%CODE_ABC.length];
+  return s.slice(0,3)+'-'+s.slice(3);
+}
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+let moveBusy=false;
+async function makeBundle(ids,onStep){
+  if(curProj&&curLoaded&&ids.includes(curProj)){ autoFilesDirty=true; scheduleAutosave(); }
   await flushAutosave();
-  const idx=await projIndex();
-  const outer=new JSZip();
-  const man={app:'groundplot',kind:'backup',version:1,made:new Date().toISOString(),appVersion:APP_VERSION,projects:[]};
-  for(const e of idx){
-    const meta=await idbGet('pm:'+e.id); if(!meta)continue;
-    const files=(await idbGet('pf:'+e.id))||[], plan=(await idbGet('pp:'+e.id))||null;
-    const m=JSON.parse(JSON.stringify(meta));
-    if(m.plan&&plan&&plan.name)m.plan.name=plan.name;
-    /* each job is a normal project file, so one can also be opened on its own */
-    const inner=new JSZip();
-    inner.file('project.json',JSON.stringify(m,null,1));
-    files.forEach((f,i)=>{ if(f&&f.blob)inner.file('photos/'+i+'_'+zipSafe(f.name),f.blob); });
-    if(plan&&plan.blob)inner.file('plan/'+zipSafe(plan.name||'plan.png'),plan.blob);
-    const fn='projects/'+(String(e.name||'project').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'project')+'_'+e.id+'.groundplot';
-    outer.file(fn,await inner.generateAsync({type:'blob',compression:'STORE'}));
-    man.projects.push({id:e.id,file:fn,name:e.name||'',client:e.client||'',loc:e.loc||'',date:e.date||'',
-      status:e.status||'active',savedAt:e.savedAt||null,count:files.length});
+  const idx=await projIndex(), entries=[];
+  const bid=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const man={format:BUNDLE_FORMAT,formatVersion:BUNDLE_VERSION,minReaderVersion:1,appVersion:APP_VERSION,
+    made:new Date().toISOString(),bundleId:bid,projects:[]};
+  let photosTotal=0; const recs=[];
+  for(const id of ids){ const m=await idbGet('pm:'+id); if(m){ const f=(await idbGet('pf:'+id))||[]; recs.push({id,m,f}); photosTotal+=f.length; } }
+  let done=0;
+  const add=async(path,blob,list)=>{
+    const u=await u8of(blob);   /* one file in memory at a time */
+    const e={name:path,blob,size:u.length,crc:crc32(u)};
+    list.push({path,size:u.length,sha256:await sha256hex(u)});
+    entries.push(e);
+  };
+  for(const {id,m,f} of recs){
+    const e=idx.find(x=>x.id===id)||{};
+    if(e.archived)continue;   /* only thumbnails left here */
+    const plan=(await idbGet('pp:'+id))||null;
+    const base='projects/'+id+'/', list=[];
+    await add(base+'project.json',new Blob([bundleMetaJSON(m,plan)],{type:'application/json'}),list);
+    for(let i=0;i<f.length;i++){
+      if(f[i]&&f[i].blob)await add(base+'photos/'+i+'_'+zipSafe(f[i].name),f[i].blob,list);
+      done++; if(onStep)onStep(done,photosTotal);
+    }
+    if(plan&&plan.blob)await add(base+'plan/'+zipSafe(plan.name||'plan.png'),plan.blob,list);
+    man.projects.push({id,name:e.name||'',client:e.client||'',loc:e.loc||'',date:e.date||'',status:e.status||'active',
+      savedAt:e.savedAt||null,photos:f.length,files:list});
   }
-  outer.file('backup.json',JSON.stringify(man,null,1));
-  return {blob:await outer.generateAsync({type:'blob',compression:'STORE'}),n:man.projects.length};
+  const mj=new Blob([JSON.stringify(man,null,1)],{type:'application/json'}), mu=await u8of(mj);
+  entries.unshift({name:'groundplot-bundle.json',blob:mj,size:mu.length,crc:crc32(mu)});
+  return {blob:zipBlob(entries),man};
 }
-async function backupAll(){
-  if(!window.JSZip){notice('JSZip failed to load — cannot build the backup.',true);return;}
-  if(!(await projIndex()).length){notice('No projects to back up yet.');return;}
-  const b=$('projBackup'); b.disabled=true; b.textContent='Packing…';
+function bundleFileName(n){ const t=new Date();
+  return 'groundplot-'+n+'-project'+(n===1?'':'s')+'-'+t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate())+'.zip'; }
+async function sendBundle(){
+  if(moveBusy)return;
+  const ids=[...document.querySelectorAll('#moveList input[type=checkbox]:checked')].map(c=>c.value);
+  if(!ids.length){notice('Tick the projects to send first.');return;}
+  const b=$('moveGo'); moveBusy=true; b.disabled=true;
   try{
-    const {blob,n}=await buildBackupBlob();
-    const nm=backupName();
+    const {blob,man}=await makeBundle(ids,(d,t)=>{ b.textContent='Packing '+d+' / '+t+' photos…'; });
+    const code=await bundleCode(man);
+    /* remember what was sent, so the receiver's code can unlock Free up space */
+    await idbPut('xfer:'+man.bundleId,{bundleId:man.bundleId,code,made:man.made,
+      projects:man.projects.map(p=>({id:p.id,name:p.name,photos:p.photos,
+        metaSha:(p.files.find(f=>/\/project\.json$/.test(f.path))||{}).sha256}))});
     lsSet('gp_lastBackup',String(Date.now()));
+    const nm=bundleFileName(man.projects.length);
     sendFile(blob,nm,'application/zip',true);
-    notice('Backup of '+n+' project'+(n===1?'':'s')+' ready ('+fmtBytes(blob.size)+'). Keep it somewhere off this phone, like email, Drive or a computer.');
-  }catch(err){ notice('Backup failed ('+((err&&err.message)||'error')+').',true); }
-  finally{ b.disabled=false; b.textContent='Back up all projects'; renderStorage(); }
+    $('moveTip').hidden=false;
+    $('moveTipName').textContent=nm+' · '+fmtBytes(blob.size);
+  }catch(err){ notice('Could not build the bundle ('+((err&&err.message)||'error')+').',true); }
+  finally{ moveBusy=false; b.disabled=false; b.textContent='Send selected…'; renderMove(); }
 }
-async function restoreBackup(file){
-  if(!window.JSZip){notice('JSZip failed to load — cannot read the backup.',true);return;}
-  let outer;
-  try{ outer=await JSZip.loadAsync(file); }catch(err){ notice('That file isn’t a GroundPlot backup ('+err.message+').',true); return; }
-  const mf=outer.file('backup.json');
-  if(!mf){
-    if(outer.file('project.json')){ $('projModal').hidden=true; return openProjectFile(file); }
-    notice('That file isn’t a GroundPlot backup (no backup.json).',true); return;
+/* ---- receiving side ---- */
+async function importBundle(file){
+  let z;
+  try{ z=await zipIndex(file); }catch(err){ z=null; }
+  if(!z||!z.names.includes('groundplot-bundle.json')){
+    if(z&&z.names.includes('project.json')||/\.groundplot$/i.test(file.name)){ closeMove(); return openProjectFile(file); }
+    notice('That file isn’t a GroundPlot bundle.',true); return;
   }
-  let man; try{ man=JSON.parse(await mf.async('string')); }catch(_){ man=null; }
-  const list=(man&&Array.isArray(man.projects))?man.projects.filter(p=>p&&typeof p.file==='string'):[];
-  if(!list.length){notice('That backup holds no projects.');return;}
-  const have=new Set((await projIndex()).map(x=>x.id));
-  if(!confirm('Restore '+list.length+' project'+(list.length===1?'':'s')+' from this backup? Projects already on this phone are left as they are.'))return;
-  let added=0, skipped=0, bad=0;
-  for(const p of list){
+  let man; try{ man=JSON.parse(await textOf(await z.get('groundplot-bundle.json'))); }catch(_){ man=null; }
+  if(!man||man.format!==BUNDLE_FORMAT||!Array.isArray(man.projects)){notice('That bundle’s list of projects can’t be read.',true);return;}
+  if((man.minReaderVersion||1)>BUNDLE_VERSION){notice('That bundle was made by a newer GroundPlot. Update this app (close and reopen it), then import again.',true);return;}
+  const idx=await projIndex(), have=new Map(idx.map(x=>[x.id,x]));
+  const res={ok:0,photos:0,skipped:[],copies:[],bad:[]};
+  const st=$('moveImportState');
+  for(const p of man.projects){
     const okId=typeof p.id==='string'&&/^p[\w]{1,40}$/.test(p.id);
-    if(okId&&have.has(p.id)){skipped++;continue;}
+    const local=okId?have.get(p.id):null;
+    let asCopy=false;
+    if(local&&!local.archived){   /* never overwrite live work */
+      const pjSha=((p.files||[]).find(f=>/\/project\.json$/.test(f.path))||{}).sha256;
+      const lm=await idbGet('pm:'+p.id), lf=(await idbGet('pf:'+p.id))||[];
+      if(lm&&lf.length===(p.photos||0)&&await sha256hex(enc(bundleMetaJSON(lm,await idbGet('pp:'+p.id))))===pjSha){
+        res.skipped.push(p.name||p.id); continue; }   /* exactly this version is already here */
+      asCopy=true;   /* a different version is here: keep both */
+    }
     try{
-      const zf=outer.file(p.file); if(!zf)throw new Error('missing');
-      const inner=await JSZip.loadAsync(await zf.async('blob'));
-      const jf=inner.file('project.json'); if(!jf)throw new Error('no project.json');
-      const data=JSON.parse(await jf.async('string'));
-      const kept=[], files=[];
-      for(let i=0;i<(data.photos||[]).length;i++){
-        const d=data.photos[i];
-        const e=inner.file('photos/'+i+'_'+zipSafe(d.name))||inner.file('photos/'+i+'_'+d.name);
-        const blob=e?await e.async('blob'):null;
-        if(!blob)continue;
-        kept.push(d); files.push({name:String(d.name||'photo.jpg'),blob:new Blob([blob],{type:/\.png$/i.test(d.name)?'image/png':'image/jpeg'})});
+      if(st)st.textContent='Checking “'+(p.name||'project')+'”…';
+      const files=new Map();
+      for(const f of (p.files||[])){
+        const blob=await z.get(f.path); if(!blob)throw new Error('missing '+f.path);
+        const u=await u8of(blob);
+        if(u.length!==f.size||await sha256hex(u)!==f.sha256)throw new Error('checksum failed for '+f.path);
+        files.set(f.path,blob);
       }
-      data.photos=kept;
+      const base='projects/'+p.id+'/';
+      const pj=files.get(base+'project.json'); if(!pj)throw new Error('no project.json');
+      const data=JSON.parse(await textOf(pj));
+      const kept=[], pf=[];
+      (data.photos||[]).forEach((d,i)=>{
+        const b=files.get(base+'photos/'+i+'_'+zipSafe(d.name)); if(!b)return;
+        kept.push(d); pf.push({name:String(d.name||'photo.jpg'),blob:new Blob([b],{type:/\.png$/i.test(d.name)?'image/png':'image/jpeg'})});
+      });
+      if(kept.length!==(p.photos||0))throw new Error('photo count does not match');
+      data.photos=kept; delete data.archived;
       let plan=null;
       if(data.plan&&data.plan.name){
-        const e=inner.file('plan/'+zipSafe(data.plan.name))||inner.file('plan/'+data.plan.name);
-        const pb=e?await e.async('blob'):null;
-        if(pb)plan={name:data.plan.name,w:data.plan.w,h:data.plan.h,mPerUnit:data.plan.mPerUnit||null,blob:pb};
-        else data.plan=null;
+        const b=files.get(base+'plan/'+zipSafe(data.plan.name));
+        if(b)plan={name:data.plan.name,w:data.plan.w,h:data.plan.h,mPerUnit:data.plan.mPerUnit||null,blob:b}; else data.plan=null;
       }
-      const id=(okId&&!have.has(p.id))?p.id:newProjId();
-      await projWriteChecked(id,data,files,plan);
+      const id=okId&&!asCopy?p.id:newProjId();
+      if(id===curProj){ if(autoT){clearTimeout(autoT);autoT=null;} curLoaded=false; }
+      await projWriteChecked(id,data,pf,plan);
       const j=jobFromMeta(data,{name:p.name});
-      await projIndexPut({id,name:String(p.name||j.name||'Untitled site').slice(0,200),client:j.client,loc:j.loc,date:j.date,
+      await projIndexPut({id,name:(String(p.name||j.name||'Untitled site')+(asCopy?' (received '+fmtWhen(Date.now())+')':'')).slice(0,200),client:j.client,loc:j.loc,date:j.date,
         status:PROJ_STATUS[p.status]?p.status:'active',savedAt:isFinite(p.savedAt)?Number(p.savedAt):Date.now(),
-        count:files.length,bytes:filesBytes(files,plan),sketch:sketchPts(data),thumb:await listThumb(data,files)});
-      have.add(id); added++;
-    }catch(_){ bad++; }
+        count:pf.length,bytes:filesBytes(pf,plan),sketch:sketchPts(data),thumb:await listThumb(data,pf),archived:null});
+      if(id===curProj)await loadProjectById(id);
+      res.ok++; res.photos+=pf.length; if(asCopy)res.copies.push(p.name||p.id);
+    }catch(err){ res.bad.push((p.name||p.id)+': '+((err&&err.message)||'error')); }
   }
-  await renderProjList(); await renderStorage();
-  notice('Restored '+added+' project'+(added===1?'':'s')
-    +(skipped?', '+skipped+' already on this phone':'')+(bad?', '+bad+' could not be read':'')+'.',!!bad);
+  if(st)st.textContent='';
+  askPersist();
+  const allOk=!res.bad.length&&res.ok+res.skipped.length===man.projects.length;
+  const code=allOk?await bundleCode(man):null;
+  if(code)await idbPut('xferIn:'+man.bundleId,{bundleId:man.bundleId,code,at:Date.now(),
+    names:man.projects.map(p=>p.name||'Untitled site')});
+  showImportResult(res,code);
+  renderMove();
+  return {res,code};
+}
+function showImportResult(res,code){
+  const box=$('moveResult'); box.hidden=false; box.className='move-result'+(res.bad.length?' bad':'');
+  box.innerHTML='';
+  const h=document.createElement('b');
+  h.textContent=res.ok+' project'+(res.ok===1?'':'s')+', '+res.photos+' photo'+(res.photos===1?'':'s')+' imported OK'
+    +(res.bad.length?' · '+res.bad.length+' failed':'');
+  box.appendChild(h);
+  if(res.skipped.length){ const s=document.createElement('div');
+    s.textContent='Already here, left as is: '+res.skipped.join(', ')+'.'; box.appendChild(s); }
+  if(res.copies.length){ const s=document.createElement('div');
+    s.textContent='A different version was already here, so both are kept: '+res.copies.join(', ')+'.'; box.appendChild(s); }
+  res.bad.forEach(t=>{ const s=document.createElement('div'); s.className='bad'; s.textContent='✕ '+t; box.appendChild(s); });
+  if(code){
+    const c=document.createElement('div'); c.className='move-code'; c.textContent=code; box.appendChild(c);
+    const s=document.createElement('div');
+    s.textContent='Every photo checked. Type this code on the phone that sent the bundle to free up space there.';
+    box.appendChild(s);
+  }else{
+    const s=document.createElement('div');
+    s.textContent='No code: something didn’t check out, so keep everything on the phone and send the bundle again.';
+    box.appendChild(s);
+  }
+}
+/* ---- sending side: free up space, only after the code ---- */
+async function checkCode(bundleId,typed){
+  const x=await idbGet('xfer:'+bundleId); if(!x)return false;
+  return normCode(typed)===normCode(x.code);
+}
+function dataURLBlob(u){   /* no fetch(): the page's CSP doesn't allow data: there */
+  const i=u.indexOf(','), mime=(u.slice(5,i).split(';')[0])||'image/jpeg', bin=atob(u.slice(i+1));
+  const a=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);
+  return new Blob([a],{type:mime});
+}
+async function archiveProject(id){
+  const meta=await idbGet('pm:'+id); if(!meta)return 0;
+  const files=(await idbGet('pf:'+id))||[], plan=await idbGet('pp:'+id);
+  const before=filesBytes(files,plan);
+  const small=[];
+  for(const f of files){
+    const t=f&&f.blob?await ghostThumb(f.blob,360,0.7):null;
+    small.push({name:f?f.name:'photo.jpg',blob:t?dataURLBlob(t)
+      :new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="#E7ECEE"/></svg>'],{type:'image/svg+xml'})});
+  }
+  meta.archived={to:'pc',at:Date.now()};
+  await projSerial(async()=>{
+    await idbPut('pf:'+id,small); await idbPut('pm:'+id,meta);
+    await projIndexPut({id,archived:'pc',bytes:filesBytes(small,plan)});
+  });
+  if(id===curProj)await loadProjectById(id);
+  return Math.max(0,before-filesBytes(small,plan));
+}
+async function freeUp(bundleId,id,how){
+  const x=await idbGet('xfer:'+bundleId); if(!x||!x.verified)return;
+  const sent=x.projects.find(p=>p.id===id); if(!sent)return;
+  const e=(await projIndex()).find(p=>p.id===id); if(!e)return;
+  /* only free up what the PC really has: the project must be exactly as it was sent */
+  const m=await idbGet('pm:'+id), f=(await idbGet('pf:'+id))||[];
+  if(!m||f.length!==sent.photos||await sha256hex(enc(bundleMetaJSON(m,await idbGet('pp:'+id))))!==sent.metaSha){
+    notice('“'+(e.name||'Project')+'” changed after it was sent. Send it again before freeing up space.',true); return; }
+  let freed=0;
+  if(how==='remove'){
+    if(!confirm('Remove “'+(e.name||'Untitled site')+'” from this phone? Your PC has the copy.'))return;
+    freed=e.bytes||0; await deleteProject(id);
+  }else freed=await archiveProject(id);
+  sent.done=how; await idbPut('xfer:'+bundleId,x);
+  notice((how==='remove'?'Removed':'Archived')+' “'+(e.name||'Untitled site')+'”'+(freed?', '+fmtBytes(freed)+' freed':'')+'.');
+  renderMove();
+}
+/* ---- the Move projects sheet ---- */
+function closeMove(){ $('moveModal').hidden=true; }
+async function openMove(){
+  if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
+  $('projModal').hidden=true;
+  $('moveTip').hidden=true; $('moveResult').hidden=true;
+  await renderMove();
+  $('moveModal').hidden=false;
+}
+async function renderMove(){
+  const el=$('moveList'); if(!el)return;
+  const idx=(await projIndex()).slice().sort(PROJ_SORTS.recent);
+  const prev=new Set([...el.querySelectorAll('input:checked')].map(c=>c.value));
+  el.innerHTML='';
+  if(!idx.length){ el.innerHTML='<p class="proj-empty">No projects on this device yet.</p>'; }
+  idx.forEach(e=>{
+    const lab=document.createElement('label'); lab.className='move-row';
+    const ck=document.createElement('input'); ck.type='checkbox'; ck.value=e.id;
+    ck.checked=prev.has(e.id); ck.disabled=!!e.archived;
+    ck.addEventListener('change',updateMoveSum);
+    const t=document.createElement('span'); t.className='mv-name'; t.textContent=e.name||'Untitled site';
+    const m=document.createElement('span'); m.className='mv-meta';
+    m.textContent=(e.count||0)+' photo'+(e.count===1?'':'s')+' · '+fmtBytes(e.bytes||0);
+    if(e.archived){ const bd=document.createElement('span'); bd.className='badge-pc'; bd.textContent='On PC'; m.prepend(bd); }
+    lab.appendChild(ck); lab.appendChild(t); lab.appendChild(m); el.appendChild(lab);
+  });
+  updateMoveSum();
+  try{ let t='GroundPlot is using '+fmtBytes(idx.reduce((n,e)=>n+(e.bytes||0),0))+' for photos';
+    if(navigator.storage&&navigator.storage.estimate){ const q=await navigator.storage.estimate();
+      if(q&&q.usage!=null)t='GroundPlot is using '+fmtBytes(q.usage)+(q.quota?' of '+fmtBytes(q.quota):'')+' on this device'; }
+    $('moveStore').textContent=t+'.'; }catch(_){}
+  /* sent bundles waiting for the receiver's code */
+  const pend=$('movePending'); pend.innerHTML='';
+  const sentList=[];
+  for(const k of await idbKeys('xfer:')){ const x=await idbGet(k); if(x)sentList.push([k,x]); }
+  sentList.sort((a,b)=>String(b[1].made).localeCompare(String(a[1].made)));   /* newest first */
+  const seen=new Set();   /* a project sent again only counts in its newest bundle */
+  for(const [k,x] of sentList){
+    const left=x.projects.filter(p=>!seen.has(p.id)&&!p.done&&idx.some(e=>e.id===p.id&&!e.archived));
+    x.projects.forEach(p=>seen.add(p.id));
+    if(!left.length)continue;
+    const box=document.createElement('div'); box.className='move-pend';
+    const h=document.createElement('div'); h.className='mv-meta';
+    h.textContent='Sent '+fmtWhen(Date.parse(x.made))+': '+x.projects.map(p=>p.name||'Untitled site').join(', ');
+    box.appendChild(h);
+    if(!x.verified){
+      const row=document.createElement('div'); row.className='pro-row';
+      const inp=document.createElement('input'); inp.type='text'; inp.placeholder='Code from the PC, e.g. K7Q-4MX';
+      inp.autocomplete='off'; inp.className='mv-code-in'; inp.setAttribute('autocapitalize','characters');
+      const go=document.createElement('button'); go.type='button'; go.className='btn'; go.textContent='Check';
+      go.addEventListener('click',async()=>{
+        if(await checkCode(x.bundleId,inp.value)){ x.verified=true; await idbPut(k,x); renderMove(); }
+        else notice('That code doesn’t match this bundle. Check it on the PC and try again.',true);
+      });
+      row.appendChild(inp); row.appendChild(go); box.appendChild(row);
+    }else{
+      const ok=document.createElement('div'); ok.className='mv-ok'; ok.textContent='✓ PC confirmed every photo arrived. Free up space:';
+      box.appendChild(ok);
+      left.forEach(p=>{
+        const r=document.createElement('div'); r.className='move-free';
+        const n=document.createElement('span'); n.className='mv-name'; n.textContent=p.name||'Untitled site';
+        const a=document.createElement('button'); a.type='button'; a.className='pin-btn'; a.textContent='Archive';
+        a.title='Keep the station list, small pictures and notes here; full-size photos stay on the PC';
+        a.addEventListener('click',()=>freeUp(x.bundleId,p.id,'archive'));
+        const d=document.createElement('button'); d.type='button'; d.className='pin-btn proj-del'; d.textContent='Remove';
+        d.addEventListener('click',()=>freeUp(x.bundleId,p.id,'remove'));
+        r.appendChild(n); r.appendChild(a); r.appendChild(d); box.appendChild(r);
+      });
+    }
+    pend.appendChild(box);
+  }
+  $('movePendWrap').hidden=!pend.children.length;
+  /* bundles this device received: their codes, in case the phone asks again */
+  const rec=$('moveReceived'); rec.innerHTML='';
+  for(const k of (await idbKeys('xferIn:')).slice(-5)){
+    const x=await idbGet(k); if(!x)continue;
+    const r=document.createElement('div'); r.className='mv-meta';
+    r.textContent='Received '+fmtWhen(x.at)+' ('+x.names.join(', ')+'): code '+x.code; rec.appendChild(r);
+  }
+  $('moveRecWrap').hidden=!rec.children.length;
+}
+function updateMoveSum(){
+  const cks=[...document.querySelectorAll('#moveList input[type=checkbox]:checked')];
+  projIndex().then(idx=>{
+    const sel=idx.filter(e=>cks.some(c=>c.value===e.id));
+    const n=sel.reduce((a,e)=>a+(e.count||0),0), by=sel.reduce((a,e)=>a+(e.bytes||0),0);
+    $('moveSum').textContent=sel.length?sel.length+' project'+(sel.length===1?'':'s')+' · '+n+' photo'+(n===1?'':'s')+' · '+fmtBytes(by)
+      :'Tick the projects to send.';
+    $('moveGo').disabled=!sel.length||moveBusy;
+  });
+}
+async function idbKeys(prefix){
+  try{ const db=await idbOpen();
+    const ks=await new Promise((res,rej)=>{const rq=db.transaction('kv','readonly').objectStore('kv').getAllKeys();
+      rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>rej(rq.error);});
+    db.close(); return ks.filter(k=>typeof k==='string'&&k.startsWith(prefix)).sort();
+  }catch(_){ return []; }
 }
 
 async function openProjectsModal(){
@@ -6837,9 +7196,14 @@ function buildPhotoSheets(){
   $('projNew').addEventListener('click',newProject);
   $('projSearch').addEventListener('input',renderProjList);
   document.querySelectorAll('#projShow button').forEach(b=>b.addEventListener('click',()=>{ lsSet('gp_projShow',b.dataset.show); renderProjList(); }));
-  $('projBackup').addEventListener('click',backupAll);
-  $('projRestore').addEventListener('click',()=>$('restoreInput').click());
-  $('restoreInput').addEventListener('change',()=>{ const f=$('restoreInput').files[0]; if(f)restoreBackup(f); $('restoreInput').value=''; });
+  $('projMove').addEventListener('click',openMove);
+  $('moveBtn').addEventListener('click',openMove);
+  $('moveGo').addEventListener('click',sendBundle);
+  $('moveAll').addEventListener('click',()=>{ const cks=[...document.querySelectorAll('#moveList input:not(:disabled)')];
+    const on=!cks.every(c=>c.checked); cks.forEach(c=>{c.checked=on;}); updateMoveSum(); });
+  $('moveImport').addEventListener('click',()=>$('moveInput').click());
+  $('moveInput').addEventListener('change',()=>{ const f=$('moveInput').files[0]; if(f)importBundle(f); $('moveInput').value=''; });
+  $('moveClose').addEventListener('click',closeMove);
   $('projSort').addEventListener('change',()=>{ lsSet('gp_projSort',$('projSort').value); renderProjList(); });
   $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
   $('jobGo').addEventListener('click',submitJobForm);
