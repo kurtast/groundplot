@@ -87,6 +87,22 @@ spot[0].bearing=180; window.refreshMarkerGraphic(spot[0]); await new Promise(r=>
 const L2=lbl(); assert(L2[0].y>0,'edited member\'s number follows its new facing (south)');
 assert(minGap(L2)>=L2[0].f*1.1,'still no overlaps after the edit');
 
+/* two stations ~6 m apart (past the 5 m grouping): at z17 they'd sit on the same pixels */
+const n1=window.addCapturedPhoto(blob,at(53.58,-113.58),200,new Date());
+const n2=window.addCapturedPhoto(blob,at(53.58,-113.58+6/(111320*Math.cos(53.58*Math.PI/180))),20,new Date());
+window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
+assert(n1.clusterSize===1&&n2.clusterSize===1,'6 m apart: two separate pins');
+const shownAt=p=>{const q=map.latLngToContainerPoint(p.marker.getLatLng()),a=p.marker.options.icon.options.iconAnchor,sz=iconSize(p);return {x:q.x+sz/2-a[0],y:q.y+sz/2-a[1]};};
+map.setView([53.58,-113.58],17,{animate:false}); window.updateCrowding(); await new Promise(r=>setTimeout(r,50));
+const g17=Math.hypot(shownAt(n1).x-shownAt(n2).x,shownAt(n1).y-shownAt(n2).y);
+assert(g17>=26,'zoomed out: overlapping pins nudged apart on screen ('+g17.toFixed(1)+'px)');
+assert(window.getPos(n1).lng===-113.58,'nudge never changes the saved position');
+assert(document.querySelectorAll('#map path.leaflet-interactive, #map path').length>0&&
+  [...document.querySelectorAll('#map path')].some(p=>p.getAttribute('stroke')==='#26323B'&&p.getAttribute('stroke-width')==='1.3'),'leader line back to the true spot');
+map.setView([53.58,-113.58],21,{animate:false}); window.updateCrowding(); await new Promise(r=>setTimeout(r,50));
+assert(!n1._off&&!n2._off,'zoomed in: room again, nudge melts away');
+assert(![...document.querySelectorAll('#map path')].some(p=>p.getAttribute('stroke-width')==='1.3'),'no leader lines when nothing is nudged');
+
 server.close();
 if(fails){console.error(fails+' FAILURES');process.exit(1);}
 console.log('CROWDING TESTS PASS');

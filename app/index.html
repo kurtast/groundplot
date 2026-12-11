@@ -1547,7 +1547,7 @@ function setStationIcon(p){
   if(!p.marker)return;
   const big=p.clusterSize>1, sz=stnIconPx(p);
   p.marker.setIcon(L.divIcon({className:'stn-icon'+(big?' stn-grp':''), html:stationSVG(p),
-    iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}));
+    iconSize:[sz,sz], iconAnchor:stnAnchor(p,sz)}));
   if(big)attachGroupGrab(p); /* setIcon swaps the element, so re-wire the grab */
 }
 function updateCrowding(){
@@ -1566,10 +1566,80 @@ function updateCrowding(){
     const s=crowdScale(room,a.group);
     a.members.forEach(p=>{ p._scale=s; p._small=s<1; });
   });
+  nudgeApart(A,pts);
   A.forEach(a=>a.members.forEach(p=>{
-    if(p._iconScale!==stnScale(p)){ p._iconScale=stnScale(p); setStationIcon(p); dirty=true; }
+    if(p._iconScale!==stnScale(p)||p._iconOff!==offKey(p)){
+      p._iconScale=stnScale(p); p._iconOff=offKey(p); setStationIcon(p); dirty=true;
+    }
   }));
+  drawLeaders(A,pts);
   if(dirty)updateRays();
+}
+/* ---- nudge apart ----
+   Stations a few metres apart still land on the same pixels when zoomed out,
+   even at the smallest size. Push overlapping pins and rings apart on screen
+   only (the saved position never changes) and draw a thin leader line from
+   each moved icon back to its true spot. Offsets are recomputed on every zoom,
+   so they melt away as you zoom in. */
+const NUDGE_MAX=90; /* px — never wander further than this from the true spot */
+function stnOff(p){ return (p&&p._off)||{x:0,y:0}; }
+function offKey(p){ const o=stnOff(p); return o.x+','+o.y; }
+function stnAnchor(p,sz){ const o=stnOff(p); return [sz/2-o.x, sz/2-o.y]; }
+function footprintPx(a){
+  const p=a.members[0], s=stnScale(p);
+  if(!a.group)return Math.round(20*s);
+  const lay=groupLabelLayout(p);
+  return Math.round(lay.L+lay.f*0.6);
+}
+function nudgeApart(A,pts){
+  const n=A.length, R=A.map(footprintPx), off=A.map(()=>({x:0,y:0}));
+  for(let it=0;it<100;it++){
+    let moved=false;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      let dx=(pts[j].x+off[j].x)-(pts[i].x+off[i].x);
+      let dy=(pts[j].y+off[j].y)-(pts[i].y+off[i].y);
+      let d=Math.hypot(dx,dy);
+      const need=R[i]+R[j]+3;
+      if(d>=need)continue;
+      if(d<0.5){ const t=(i*7+j*13)*0.9; dx=Math.cos(t); dy=Math.sin(t); d=1; } /* exact same pixel */
+      const push=(need-d)/2, ux=dx/d, uy=dy/d;
+      off[i].x-=ux*push; off[i].y-=uy*push;
+      off[j].x+=ux*push; off[j].y+=uy*push;
+      moved=true;
+    }
+    off.forEach(o=>{ const l=Math.hypot(o.x,o.y); if(l>NUDGE_MAX){ o.x*=NUDGE_MAX/l; o.y*=NUDGE_MAX/l; } });
+    if(!moved)break;
+  }
+  A.forEach((a,i)=>{
+    const o=off[i], small=Math.hypot(o.x,o.y)<2;
+    const v=small?null:{x:Math.round(o.x),y:Math.round(o.y)};
+    a.members.forEach(p=>{ p._off=v; });
+  });
+}
+/* screen-shifted lat/lng of a nudged pin (where its icon is drawn) */
+function shownLatLng(p,pos){
+  const o=stnOff(p);
+  if(!map||(!o.x&&!o.y))return pos;
+  const q=map.latLngToContainerPoint([pos.lat,pos.lng]);
+  const ll=map.containerPointToLatLng([q.x+o.x,q.y+o.y]);
+  return {lat:ll.lat,lng:ll.lng};
+}
+let leaderLayer=null;
+function drawLeaders(A,pts){
+  if(leaderLayer&&map){try{map.removeLayer(leaderLayer);}catch(_){}}
+  leaderLayer=null;
+  const items=[];
+  A.forEach((a,i)=>{
+    const o=stnOff(a.members[0]); if(!o.x&&!o.y)return;
+    const shown=map.containerPointToLatLng([pts[i].x+o.x,pts[i].y+o.y]);
+    items.push(L.polyline([[a.pos.lat,a.pos.lng],shown],
+      {color:'#fff',weight:3,opacity:.9,interactive:false}));
+    items.push(L.polyline([[a.pos.lat,a.pos.lng],shown],
+      {color:'#26323B',weight:1.3,opacity:.95,interactive:false}));
+    items.push(L.circleMarker([a.pos.lat,a.pos.lng],
+      {radius:3,color:'#26323B',weight:1.5,fillColor:'#fff',fillOpacity:1,interactive:false}));
+  });
+  if(items.length)leaderLayer=L.layerGroup(items).addTo(map);
 }
 function updateRays(){
   if(rayLayer&&map){try{map.removeLayer(rayLayer);}catch(_){}}
@@ -1583,8 +1653,9 @@ function updateRays(){
   const items=[];
   photos.forEach(p=>{
     if(p.bearing==null)return;
-    const pos=(p.clusterSize>1&&p.clusterCenter)?p.clusterCenter:getPos(p);
-    if(!pos)return;
+    const at=(p.clusterSize>1&&p.clusterCenter)?p.clusterCenter:getPos(p);
+    if(!at)return;
+    const pos=shownLatLng(p,at); /* nudged pins: ray leaves from the icon */
     const s=stnScale(p);
     const e=rayEnd(pos,p.bearing,lenFor(s));
     const tip=Math.max(10,Math.round(14*s));
@@ -1699,9 +1770,9 @@ function addMarker(p){
   const big=p.clusterSize>1;
   const anchor=(big&&p.clusterCenter)?p.clusterCenter:pos; /* group renders as one circle */
   const sz=stnIconPx(p);
-  p._iconScale=stnScale(p);
+  p._iconScale=stnScale(p); p._iconOff=offKey(p);
   const icon=L.divIcon({className:'stn-icon'+(big?' stn-grp':''), html:stationSVG(p),
-    iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]});
+    iconSize:[sz,sz], iconAnchor:stnAnchor(p,sz)});
   p.marker=L.marker([anchor.lat,anchor.lng],{icon, draggable:true, title:'Station '+p.station+' — '+p.name});
   const openPop=(mode)=>{
     if(fig.on||armedId!=null||scaleArm||meas.on)return;
@@ -1758,7 +1829,7 @@ function addMarker(p){
     }else{
       const wasGrouped=big&&p.clusterCenter&&p._dragSolo;
       const hadFlag=!!p.noGroup;
-      setPos(p,ll);
+      setPos(p,shownLatLng(p,ll)); /* the icon may be nudged off its anchor */
       if(wasGrouped){
         /* pulled out by the number: it stays out, however short the drag —
            no snapping straight back into the ring */
