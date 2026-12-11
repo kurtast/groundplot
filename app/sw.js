@@ -5,7 +5,7 @@
 
 'use strict';
 
-const CACHE = 'groundplot-v53';
+const CACHE = 'groundplot-v54';
 const TILE_CACHE = 'groundplot-tiles-v1';
 
 const SHELL = [

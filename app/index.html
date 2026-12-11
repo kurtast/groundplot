@@ -568,6 +568,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 #projList{max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
 .proj-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 4px;border-bottom:1px solid var(--line)}
 .proj-row.cur{background:rgba(242,92,5,.07);box-shadow:inset 3px 0 0 var(--orange)}
+.proj-top{display:flex;align-items:center;gap:10px;flex:1 1 100%;min-width:0}
+.proj-pic{flex:0 0 56px;width:56px;height:56px;padding:0;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#E7ECEE;cursor:pointer}
+.proj-pic img,.proj-pic svg{display:block;width:100%;height:100%;object-fit:cover}
+.proj-pic.none{background:#E7ECEE url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 7h4l2-2h4l2 2h4v12H4z' fill='none' stroke='%239AA6AD' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='13' r='3.5' fill='none' stroke='%239AA6AD' stroke-width='1.6'/%3E%3C/svg%3E") center/26px no-repeat}
 .proj-info{flex:1 1 180px;min-width:0;text-align:left;background:none;border:0;padding:2px 4px;cursor:pointer;color:inherit;font:inherit}
 .proj-name{font-family:var(--head);font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .proj-meta{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:2px}
@@ -1018,7 +1022,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.5.2</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.5.3</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1350,8 +1354,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.5.2'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v53'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.5.3'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v54'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1501,6 +1505,13 @@ function onMapClick(e){
 
 function buildMap(){
   if(!window.L){ cdnFail('Leaflet (map library)'); return; }
+  /* switching projects rebuilds the map; a zoom animation still running on the
+     old one would fire after it is gone and throw. Let it end quietly. */
+  if(!L.Map.prototype._gpSafeZoomEnd){
+    const end=L.Map.prototype._onZoomTransitionEnd;
+    L.Map.prototype._onZoomTransitionEnd=function(){ if(!this._mapPane)return; return end.apply(this,arguments); };
+    L.Map.prototype._gpSafeZoomEnd=true;
+  }
   if(map){ map.off(); map.remove(); map=null; markerLayer=null; satLayer=null; labelLayer=null; }
   if(isPlanMode()){
     /* site plan / floor plan: simple pixel CRS, image overlay */
@@ -3742,12 +3753,51 @@ async function projWriteChecked(id,meta,files,plan){
 async function backfillIndex(){
   const idx=await projIndex(); let changed=false;
   for(const e of idx){
-    if(e.date!==undefined)continue;
+    if(e.date!==undefined&&e.thumb!==undefined)continue;
     const m=await idbGet('pm:'+e.id); if(!m)continue;
-    const j=jobFromMeta(m,e);
-    e.client=j.client; e.loc=j.loc; e.date=j.date; changed=true;
+    if(e.date===undefined){ const j=jobFromMeta(m,e); e.client=j.client; e.loc=j.loc; e.date=j.date; }
+    if(e.thumb===undefined){ e.sketch=sketchPts(m); e.thumb=await listThumb(m,(await idbGet('pf:'+e.id))||[]); }
+    changed=true;
   }
   if(changed)await idbPut('projIndex',idx);
+}
+/* list picture: the first report photo, small; '' when there is none */
+async function listThumb(meta,files){
+  const ps=(meta&&meta.photos)||[];
+  for(let i=0;i<ps.length;i++){
+    if(ps[i].inReport===false||ps[i].heic||!files[i]||!files[i].blob)continue;
+    return (await ghostThumb(files[i].blob,120,0.7))||'';
+  }
+  return '';
+}
+/* list sketch: where the stations are, as up to 80 points scaled to 0–100 */
+function sketchPts(meta){
+  if(!meta)return null;
+  const pl=!!(meta.planActive&&meta.plan);
+  const pick=o=>pl?(o.planLat!=null?[o.planLng,o.planLat]:null):(o.lat!=null&&o.lng!=null?[o.lng,o.lat]:null);
+  const raw=[];
+  (meta.photos||[]).forEach(p=>{ const q=pick(p); if(q)raw.push([q[0],q[1],p.bearing,0]); });
+  (meta.targets||[]).forEach(t=>{ if(t.done)return; const q=pick(t); if(q)raw.push([q[0],q[1],t.bearing,1]); });
+  if(!raw.length)return null;
+  const pts=raw.slice(0,80), k=pl?1:Math.cos(pts[0][1]*Math.PI/180);
+  const xs=pts.map(r=>r[0]*k), ys=pts.map(r=>-r[1]);
+  const x0=Math.min(...xs), y0=Math.min(...ys);
+  const span=Math.max(Math.max(...xs)-x0,Math.max(...ys)-y0)||1;
+  const ox=(span-(Math.max(...xs)-x0))/2, oy=(span-(Math.max(...ys)-y0))/2;
+  return pts.map((r,i)=>[Math.round(14+72*(xs[i]-x0+ox)/span),Math.round(14+72*(ys[i]-y0+oy)/span),
+    r[2]!=null&&isFinite(r[2])?Math.round(r[2]):null,r[3]]);
+}
+function sketchSvg(pts){
+  let g='<rect width="100" height="100" fill="#E7ECEE"/>'
+    +'<path d="M0 33H100M0 66H100M33 0V100M66 0V100" stroke="#D3DADD" stroke-width="1"/>';
+  (Array.isArray(pts)?pts:[]).slice(0,80).forEach(p=>{
+    const x=+p[0]||0, y=+p[1]||0;
+    if(p[2]!=null){ const a=(+p[2])*Math.PI/180;
+      g+='<line x1="'+x+'" y1="'+y+'" x2="'+(x+13*Math.sin(a)).toFixed(1)+'" y2="'+(y-13*Math.cos(a)).toFixed(1)+'" stroke="#26323B" stroke-width="2.5"/>'; }
+    g+=p[3]?'<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="#fff" stroke="#26323B" stroke-width="2" stroke-dasharray="3 2"/>'
+           :'<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="#F25C05" stroke="#26323B" stroke-width="1.5"/>';
+  });
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+g+'</svg>';
 }
 async function migrateOldStorage(){
   /* 1 · "Save current as project" snapshots */
@@ -3813,8 +3863,9 @@ function autosaveNow(){
     try{
       await idbPut('pm:'+id,meta);
       if(withFiles){ await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan); }
+      const pic=withFiles?{thumb:await listThumb(meta,files)}:{};
       await projIndexPut({id,name:projDisplayName(),client:reportCfg.client||'',loc:reportCfg.lsd||'',
-        date:$('tbDate').value.trim(),savedAt:Date.now(),count:photos.length});
+        date:$('tbDate').value.trim(),savedAt:Date.now(),count:photos.length,sketch:sketchPts(meta),...pic});
       await idbSet('curProj',id);
     }catch(err){
       if(withFiles)autoFilesDirty=true;
@@ -3989,15 +4040,15 @@ function shootTarget(tid){
     bearing:t.bearing, desc:t.desc, url:t.thumb, heic:false});
 }
 /* small ghost of last visit's shot; skipped quietly where the browser can't decode it */
-async function ghostThumb(blob){
+async function ghostThumb(blob,max,q){
   try{
     if(!blob||!window.createImageBitmap)return null;
     const bm=await createImageBitmap(blob);
-    const s=Math.min(1,360/Math.max(bm.width,bm.height));
+    const s=Math.min(1,(max||360)/Math.max(bm.width,bm.height));
     const c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s);
     const g=c.getContext('2d'); if(!g)return null;
     g.drawImage(bm,0,0,c.width,c.height); if(bm.close)bm.close();
-    const u=c.toDataURL('image/jpeg',0.6);
+    const u=c.toDataURL('image/jpeg',q||0.6);
     return /^data:image\/jpeg/.test(u)?u:null;
   }catch(_){return null;}
 }
@@ -4068,6 +4119,7 @@ async function duplicateProject(id){
       const m2=JSON.parse(JSON.stringify(meta)); m2.meta=m2.meta||{}; m2.meta.project=nm;
       await projWriteChecked(nid,m2,files,plan);
       await projIndexPut({id:nid,name:nm,client:(ent&&ent.client)||'',loc:(ent&&ent.loc)||'',date:(ent&&ent.date)||'',
+        thumb:(ent&&ent.thumb)||'',sketch:(ent&&ent.sketch)||null,
         savedAt:Date.now(),count:files.length});
     });
     notice('Copy made. It’s in the project list.');
@@ -4173,7 +4225,16 @@ async function renderProjList(){
       if(confirm('Delete “'+(rec.name||'Untitled site')+'” and its '+n+' photo'+(n===1?'':'s')+' from this phone? This can’t be undone. Save a project file first if you might need it again.'))
         deleteProject(rec.id);
     });
-    row.appendChild(info); row.appendChild(acts);
+    const pic=document.createElement('button'); pic.type='button'; pic.className='proj-pic';
+    pic.setAttribute('aria-label','Open '+(rec.name||'project'));
+    if(typeof rec.thumb==='string'&&/^data:image\/jpeg;base64,/.test(rec.thumb)){
+      const im=document.createElement('img'); im.src=rec.thumb; im.alt=''; pic.appendChild(im);
+    }else if(Array.isArray(rec.sketch)&&rec.sketch.length){ pic.innerHTML=sketchSvg(rec.sketch); }
+    else pic.classList.add('none');
+    pic.addEventListener('click',()=>openProject(rec.id));
+    const top=document.createElement('div'); top.className='proj-top';
+    top.appendChild(pic); top.appendChild(info);
+    row.appendChild(top); row.appendChild(acts);
     el.appendChild(row);
   });
 }
