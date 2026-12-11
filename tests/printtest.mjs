@@ -31,9 +31,19 @@ const map=window._groundplot.map;
 
 /* ---- 1. print button re-centres on the stations ---- */
 map.setView([40,-100],4,{animate:false}); /* wander off somewhere else */
+const order=[]; const _inv=map.invalidateSize.bind(map), _fit=map.fitBounds.bind(map);
+map.invalidateSize=(...a)=>{order.push('size:'+document.getElementById('map').style.height);return _inv(...a);};
+map.fitBounds=(...a)=>{order.push('fit');return _fit(...a);};
 document.getElementById('printBtn').click();
 await new Promise(r=>setTimeout(r,5600)); /* focus wait + prepare + image-decode wait */
 assert(printed===1,'print dialog invoked');
+/* bug: the fit used the on-screen map box, so the printed (bigger) map came out zoomed out */
+const mapEl=document.getElementById('map');
+assert(mapEl.style.height==='150mm','map sized to the printed figure height while printing (got '+mapEl.style.height+')');
+assert(mapEl.style.width.includes('215.9mm')||/701\.\d+px/.test(mapEl.style.width), /* (215.9-24)mm - 24px */'map sized to the printed page width while printing (got '+mapEl.style.width+')');
+assert(order.indexOf('size:150mm')>-1&&order.indexOf('size:150mm')<order.indexOf('fit'),
+  'map resized to print size BEFORE framing the stations ('+order.join(' → ')+')');
+map.invalidateSize=_inv; map.fitBounds=_fit;
 const c=map.getCenter();
 assert(Math.abs(c.lat-53.505)<0.02&&Math.abs(c.lng+113.495)<0.02,
   'view centred on the stations for the figure (got '+c.lat.toFixed(3)+','+c.lng.toFixed(3)+')');
@@ -44,6 +54,7 @@ window.dispatchEvent(new window.Event('afterprint'));
 await new Promise(r=>setTimeout(r,100));
 const c2=map.getCenter();
 assert(Math.abs(c2.lat-40)<0.5&&Math.abs(c2.lng+100)<0.5,'view restored after printing');
+assert(mapEl.style.height===''&&mapEl.style.width===''&&!mapEl.classList.contains('print-framed'),'screen map size restored after printing');
 
 /* ---- 2. Pro preview for free users ---- */
 const pv=document.getElementById('proPrevBtn');

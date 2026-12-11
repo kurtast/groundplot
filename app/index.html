@@ -5268,14 +5268,14 @@ async function cacheTilesForCurrentView(zmin,zmax){
 /* If the figure has site-diagram annotations, the PDF gets TWO figures:
    Figure N — clean photo location plan, then Figure N+1 — annotated site diagram.
    With no annotations it prints the single figure as before. */
+const PAPER_CFGS={ /* w = page width, used to frame the map at its printed size */
+  'letter-p':{size:'letter portrait', w:'215.9mm', map:'150mm', img:'150mm'},
+  'letter-l':{size:'letter landscape', w:'279.4mm', map:'115mm', img:'95mm'},
+  'tabloid-l':{size:'17in 11in', w:'431.8mm', map:'190mm', img:'170mm'},
+  'a3-l':{size:'420mm 297mm', w:'420mm', map:'185mm', img:'165mm'}
+};
 function applyPaper(){
-  const cfgs={
-    'letter-p':{size:'letter portrait', map:'150mm', img:'150mm'},
-    'letter-l':{size:'letter landscape', map:'115mm', img:'95mm'},
-    'tabloid-l':{size:'17in 11in', map:'190mm', img:'170mm'},
-    'a3-l':{size:'420mm 297mm', map:'185mm', img:'165mm'}
-  };
-  const c=cfgs[reportCfg.paper]||cfgs['letter-p'];
+  const c=PAPER_CFGS[reportCfg.paper]||PAPER_CFGS['letter-p'];
   $('pageStyle').textContent='@media print{@page{size:'+c.size+';margin:12mm} #map{height:'+c.map+' !important} .photo-sheet img{max-height:'+c.img+' !important}}';
 }
 let proPreview=false;
@@ -5308,12 +5308,31 @@ function buildCoverPage(){
 }
 let savedDocTitle=null;
 let printSavedView=null;
+/* Size the live map to exactly what the page will print (page width minus the
+   12mm margins, sheet border and padding; paper's map height) BEFORE fitting.
+   Fitting to the on-screen box framed the stations for a phone-sized map, so the
+   wider/taller printed map showed far more ground: stations came out tiny. */
+function sizeMapForPrint(on){
+  const el=$('map'); if(!el)return;
+  if(on){
+    const c=PAPER_CFGS[reportCfg.paper]||PAPER_CFGS['letter-p'];
+    el.style.boxSizing='border-box';
+    el.style.width='calc('+c.w+' - 24mm - 24px)';
+    el.style.height=c.map;
+    el.classList.add('print-framed');
+  }else{
+    el.style.boxSizing=el.style.width=el.style.height='';
+    el.classList.remove('print-framed');
+  }
+  if(map)map.invalidateSize({animate:false,pan:false});
+}
 async function focusMapForPrint(){
   if(!map)return;
   const pts=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
   if(trackShow&&!isPlanMode())track.forEach(q=>pts.push([q.lat,q.lng]));
   if(!pts.length)return;
   printSavedView={center:map.getCenter(),zoom:map.getZoom()};
+  sizeMapForPrint(true);
   if(pts.length===1)map.setView(pts[0],17,{animate:false});
   else map.fitBounds(L.latLngBounds(pts),{padding:[70,70],maxZoom:19,animate:false});
   /* give the new tiles a beat to arrive so the figure doesn't print grey */
@@ -5338,6 +5357,7 @@ async function waitForPrintImages(){
   ]);
 }
 function restorePrintView(){
+  if(printSavedView)sizeMapForPrint(false);
   if(printSavedView&&map)map.setView(printSavedView.center,printSavedView.zoom,{animate:false});
   printSavedView=null;
 }
