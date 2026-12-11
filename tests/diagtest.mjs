@@ -92,8 +92,8 @@ const hit=[...document.querySelectorAll('#map path')].find(p=>p.getAttribute('st
 assert(!!hit,'thin lines get an invisible 22px-wide tap zone');
 
 /* ---- rays scale with shrunken pins ---- */
-assert(srcTxt.includes('rayLenUnits(45), dSmall=rayLenUnits(32)'),'crowded pins get 32px rays vs 45px normal');
-assert(srcTxt.includes('updateCrowding._dirty'),'shrink/grow re-renders the rays');
+assert(srcTxt.includes('rayLenUnits(Math.round(45*s))'),'rays shrink with their pin (45px at full size)');
+assert(srcTxt.includes('if(dirty)updateRays();'),'shrink/grow re-renders the rays');
 
 /* sanitize round-trip for the new fields */
 const c1=window.sanitizeShape({type:'circle',mode:'map',a:{lat:1,lng:2},r:100,setback:100,color:'#F25C05'});

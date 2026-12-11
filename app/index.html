@@ -963,7 +963,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.3.10</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.3.11</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1239,8 +1239,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.3.10'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v47'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.3.11'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v48'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1395,6 +1395,7 @@ function buildMap(){
     /* site plan / floor plan: simple pixel CRS, image overlay */
     map=L.map('map',{crs:L.CRS.Simple, minZoom:-4, zoomControl:true});
     map.on('zoomend',()=>{updateRays();updateCrowding();});
+    map.on('resize',updateCrowding);
     const b=[[0,0],[planImage.h,planImage.w]];
     L.imageOverlay(planImage.url,b).addTo(map);
     map.fitBounds(b);
@@ -1408,6 +1409,7 @@ function buildMap(){
       {maxZoom:19, attribution:'© OpenStreetMap contributors'});
     satLayer.addTo(map); labelLayer.addTo(map);
     map.on('zoomend',()=>{updateRays();updateCrowding();});
+    map.on('resize',updateCrowding);
     L.control.layers({'Satellite (Esri)':satLayer,'Street (OSM)':osm},{'Place labels':labelLayer},
       {position:'topleft', collapsed:true}).addTo(map);
     map.on('baselayerchange',e=>{
@@ -1512,24 +1514,62 @@ function rayLenUnits(px){
   if(isPlanMode())return Math.hypot(q.lat-c.lat,q.lng-c.lng);
   return map.distance(c,q);
 }
-function updateCrowding(){
-  if(!map||!window.L)return;
-  const singles=photos.filter(p=>p.clusterSize<=1&&p.marker&&getPos(p));
-  const pts=singles.map(p=>{const q=getPos(p);return map.latLngToContainerPoint([q.lat,q.lng]);});
-  singles.forEach((p,i)=>{
-    let small=false;
-    for(let j=0;j<singles.length;j++){
-      if(j!==i&&pts[i].distanceTo(pts[j])<56){small=true;break;}
-    }
-    if(small!==!!p._small){
-      p._small=small;
-      updateCrowding._dirty=true;
-      const sz=small?44:64;
-      p.marker.setIcon(L.divIcon({className:'stn-icon', html:stationSVG(p),
-        iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}));
+/* ---- adaptive marker sizing ----
+   Each station pin (or same-spot ring) picks a size step from how close its
+   nearest on-screen neighbour is. Re-checked on every zoom and resize, so a
+   tight cluster shrinks when zoomed out and grows back when zoomed in. The
+   printed figure uses the same live map, so it gets the same sizing. */
+const STN_STEPS=[1,0.8,0.65,0.5];
+const STN_FLOOR={single:0.65, group:0.5}; /* below this the numbers stop being legible */
+const STN_R={single:32, group:46};        /* full-size footprint radius, screen px */
+function stnScale(p){ return p&&p._scale?p._scale:1; }
+function stnIconPx(p){ return Math.round((p.clusterSize>1?96:64)*stnScale(p)); }
+function markerAnchors(){
+  const out=[], byCentre=new Map();
+  photos.forEach(p=>{
+    if(!p.marker)return;
+    if(p.clusterSize>1&&p.clusterCenter){
+      let a=byCentre.get(p.clusterCenter);
+      if(!a){ a={pos:p.clusterCenter,members:[],group:true}; byCentre.set(p.clusterCenter,a); out.push(a); }
+      a.members.push(p);
+    }else{
+      const q=getPos(p); if(q)out.push({pos:q,members:[p],group:false});
     }
   });
-  if(updateCrowding._dirty){ updateCrowding._dirty=false; updateRays(); }
+  return out;
+}
+function crowdScale(room,group){
+  const floor=group?STN_FLOOR.group:STN_FLOOR.single;
+  const s=STN_STEPS.find(x=>x<=room+1e-9);
+  return (s==null||s<floor)?floor:s;
+}
+function setStationIcon(p){
+  if(!p.marker)return;
+  const big=p.clusterSize>1, sz=stnIconPx(p);
+  p.marker.setIcon(L.divIcon({className:'stn-icon'+(big?' stn-grp':''), html:stationSVG(p),
+    iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}));
+  if(big)attachGroupGrab(p); /* setIcon swaps the element, so re-wire the grab */
+}
+function updateCrowding(){
+  if(!map||!window.L)return;
+  const A=markerAnchors();
+  const pts=A.map(a=>map.latLngToContainerPoint([a.pos.lat,a.pos.lng]));
+  let dirty=false;
+  A.forEach((a,i)=>{
+    const rA=a.group?STN_R.group:STN_R.single;
+    let room=1;
+    for(let j=0;j<A.length;j++){
+      if(j===i)continue;
+      const rB=A[j].group?STN_R.group:STN_R.single;
+      room=Math.min(room, pts[i].distanceTo(pts[j])/(rA+rB));
+    }
+    const s=crowdScale(room,a.group);
+    a.members.forEach(p=>{ p._scale=s; p._small=s<1; });
+  });
+  A.forEach(a=>a.members.forEach(p=>{
+    if(p._iconScale!==stnScale(p)){ p._iconScale=stnScale(p); setStationIcon(p); dirty=true; }
+  }));
+  if(dirty)updateRays();
 }
 function updateRays(){
   if(rayLayer&&map){try{map.removeLayer(rayLayer);}catch(_){}}
@@ -1537,18 +1577,19 @@ function updateRays(){
   updateRayBtn();
   if(typeof updateLegendExtras==='function')updateLegendExtras(); /* before any early return */
   if(!map||!window.L||!raysOn())return;
-  const dFull=rayLenUnits(45), dSmall=rayLenUnits(32); /* shrunken pins → shorter rays */
-  if(!dFull)return;
+  if(!rayLenUnits(45))return;
+  const lenCache={}; /* rays shrink with their pin: 45px at full size */
+  const lenFor=s=>lenCache[s]||(lenCache[s]=rayLenUnits(Math.round(45*s)));
   const items=[];
   photos.forEach(p=>{
     if(p.bearing==null)return;
     const pos=(p.clusterSize>1&&p.clusterCenter)?p.clusterCenter:getPos(p);
     if(!pos)return;
-    const small=!!p._small&&p.clusterSize<=1;
-    const e=rayEnd(pos,p.bearing,small?dSmall:dFull);
-    const tip=small?11:14;
+    const s=stnScale(p);
+    const e=rayEnd(pos,p.bearing,lenFor(s));
+    const tip=Math.max(10,Math.round(14*s));
     items.push(L.polyline([[pos.lat,pos.lng],[e.lat,e.lng]],
-      {color:'#F25C05',weight:small?2:2.5,opacity:.95,interactive:false}));
+      {color:'#F25C05',weight:s<1?2:2.5,opacity:.95,interactive:false}));
     items.push(L.marker([e.lat,e.lng],{interactive:false,keyboard:false,
       icon:L.divIcon({className:'ray-tip',iconSize:[0,0],
         html:'<span style="transform:translate(-50%,-50%) rotate('+Math.round(p.bearing)+'deg)">'
@@ -1567,35 +1608,88 @@ function refreshClustersAndMarkers(){
   updateCrowding();
 }
 
+/* same-spot ring: spread the orange numbers so they never sit on top of each
+   other. Wedges keep the true facing; only the number moves, by as little as
+   it needs to. Returns {L (label radius px), f (font px), ang: Map p→deg}. */
+function groupLabelLayout(p){
+  const s=stnScale(p);
+  const members=photos.filter(x=>x.clusterCenter===p.clusterCenter&&x.clusterSize>1);
+  const n=members.length||1;
+  const wide=members.some(m=>m.station>99);
+  const f=Math.max(12,Math.round(15*s))-(wide?3:0);
+  const half=0.75*f*(wide?1.35:1); /* half the width a label needs along the circle */
+  let L=Math.round(36*s);
+  /* not enough circle for everyone → push the numbers further out */
+  const minL=half/Math.sin(Math.PI/n*0.92);
+  if(n>1&&L<minL)L=Math.ceil(minL);
+  const gap=n>1?Math.min(2*Math.asin(Math.min(1,half/L))*180/Math.PI, 360/n*0.98):0;
+  const items=members.map(m=>{
+    const d=m.bearing!=null?m.bearing:(m.clusterDir!=null?m.clusterDir:0);
+    return {m, want:wrap360(d), a:wrap360(d)};
+  });
+  if(n>1){
+    for(let it=0;it<120;it++){
+      items.sort((x,y)=>x.a-y.a);
+      let moved=false;
+      for(let i=0;i<n;i++){
+        const A=items[i], B=items[(i+1)%n];
+        let d=B.a-A.a; if(i===n-1)d+=360;
+        if(d<gap-0.01){
+          const push=(gap-d)/2;
+          A.a=wrap360(A.a-push); B.a=wrap360(B.a+push); moved=true;
+        }
+      }
+      if(!moved)break;
+    }
+  }
+  const ang=new Map(); items.forEach(x=>ang.set(x.m,x.a));
+  return {L, f, ang};
+}
+
 /* station marker SVG */
 function stationSVG(p){
   const has=p.bearing!=null;
+  const s=stnScale(p);
   if(p.clusterSize>1){
     /* same-spot group: one shared ring; each member = orange wedge + orange number, no disc */
+    const S=stnIconPx(p), c=S/2;
     const dir=has?p.bearing:(p.clusterDir!=null?p.clusterDir:0);
-    return '<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">'
-      +'<circle class="ring-hit" cx="48" cy="48" r="15" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16"/>'
-      +'<circle class="ring" cx="48" cy="48" r="15" fill="none" stroke="#fff" stroke-width="3.5"/>'
-      +'<circle cx="48" cy="48" r="15" fill="none" stroke="#26323B" stroke-width="1.2"/>'
-      +'<circle cx="48" cy="48" r="2.5" fill="#fff"/>'
-      +'<g class="dirgrp" transform="rotate('+dir+' 48 48)">'
+    const lay=groupLabelLayout(p);
+    const a=(lay.ang.has(p)?lay.ang.get(p):dir)*Math.PI/180;
+    const lx=+(c+lay.L*Math.sin(a)).toFixed(1), ly=+(c-lay.L*Math.cos(a)).toFixed(1);
+    const r=+Math.max(9,15*s).toFixed(1);
+    return '<svg viewBox="0 0 '+S+' '+S+'" width="'+S+'" height="'+S+'" aria-hidden="true">'
+      +'<circle class="ring-hit" cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16"/>'
+      +'<circle class="ring" cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#fff" stroke-width="'+(s<1?3:3.5)+'"/>'
+      +'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#26323B" stroke-width="1.2"/>'
+      +'<circle cx="'+c+'" cy="'+c+'" r="2.5" fill="#fff"/>'
+      +'<g class="dirgrp" transform="translate('+c+' '+c+') rotate('+dir+') scale('+s+')">'
         +'<g class="wedge"'+(has?'':' style="display:none"')+'>'
-          +'<path d="M48 44 L43 22 A24 24 0 0 1 53 22 Z" fill="#F25C05" fill-opacity="0.9"/>'
+          +'<path d="M0 -4 L-5 -26 A24 24 0 0 1 5 -26 Z" fill="#F25C05" fill-opacity="0.9"/>'
         +'</g>'
-        +'<text class="stn-txt" transform="rotate('+(-dir)+' 48 12)" x="48" y="12" dy="4.5" text-anchor="middle" font-size="'+(p.station>99?11:15)+'" font-weight="700" fill="'+(has?'#F25C05':'#B7BEC3')+'" stroke="#26323B" stroke-width="3" paint-order="stroke" stroke-linejoin="round">'+p.station+'</text>'
-        +'<circle class="num-hit" cx="48" cy="12" r="13" fill="#000" fill-opacity="0"/>'
       +'</g>'
+      +'<text class="stn-txt" x="'+lx+'" y="'+ly+'" dy="'+(lay.f*0.32).toFixed(1)+'" text-anchor="middle" font-size="'+lay.f+'" font-weight="700" fill="'+(has?'#F25C05':'#B7BEC3')+'" stroke="#26323B" stroke-width="3" paint-order="stroke" stroke-linejoin="round">'+p.station+'</text>'
+      +'<circle class="num-hit" cx="'+lx+'" cy="'+ly+'" r="'+Math.max(10,Math.round(13*s))+'" fill="#000" fill-opacity="0"/>'
       +'</svg>';
   }
-  const px=p._small?44:64; /* crowded pins shrink so facing rays stay readable */
+  const px=stnIconPx(p); /* crowded pins shrink so facing rays stay readable */
+  /* numbers grow inside the smaller disc so they still read at a glance */
+  const fs=p.station>99?(s<1?12:11):(s>=1?13:(s>=0.8?15:17));
   return '<svg viewBox="0 0 64 64" width="'+px+'" height="'+px+'" aria-hidden="true">'
     +'<g class="wedge" transform="rotate('+(has?p.bearing:0)+' 32 32)"'+(has?'':' style="display:none"')+'>'
       +'<path d="M32 32 L23.5 7 A26 26 0 0 1 40.5 7 Z" fill="#F25C05" fill-opacity="0.85"/>'
       +'<line x1="32" y1="30" x2="32" y2="6" stroke="#F25C05" stroke-width="2.5"/>'
     +'</g>'
     +'<circle class="disc" cx="32" cy="32" r="13.5" fill="'+(has?'#26323B':'#7A868D')+'" stroke="#fff" stroke-width="2.5"/>'
-    +'<text x="32" y="32" dy="4.5" text-anchor="middle" font-size="'+(p.station>99?11:(p._small?15:13))+'" font-weight="600" fill="#fff">'+p.station+'</text>'
+    +'<text x="32" y="32" dy="4.5" text-anchor="middle" font-size="'+fs+'" font-weight="600" fill="#fff">'+p.station+'</text>'
     +'</svg>';
+}
+function attachGroupGrab(p){
+  const el=p.marker&&p.marker.getElement();
+  if(el)el.addEventListener('pointerdown',e=>{
+    /* number grab = separate this one; ring grab = move the whole group */
+    p._dragSolo=!!(e.target&&e.target.closest&&e.target.closest('.num-hit'));
+  },true);
 }
 function addMarker(p){
   if(!map)return;
@@ -1604,7 +1698,8 @@ function addMarker(p){
   if(!pos)return;
   const big=p.clusterSize>1;
   const anchor=(big&&p.clusterCenter)?p.clusterCenter:pos; /* group renders as one circle */
-  const sz=big?96:(p._small?44:64);
+  const sz=stnIconPx(p);
+  p._iconScale=stnScale(p);
   const icon=L.divIcon({className:'stn-icon'+(big?' stn-grp':''), html:stationSVG(p),
     iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]});
   p.marker=L.marker([anchor.lat,anchor.lng],{icon, draggable:true, title:'Station '+p.station+' — '+p.name});
@@ -1684,13 +1779,7 @@ function addMarker(p){
   /* pins are LOCKED by default — panning a touch map used to scatter them.
      The Move button in the station card arms exactly one drag. */
   if(p.marker.dragging&&!p._moveArmed)p.marker.dragging.disable();
-  if(big){
-    const el=p.marker.getElement();
-    if(el)el.addEventListener('pointerdown',e=>{
-      /* number grab = separate this one; ring grab = move the whole group */
-      p._dragSolo=!!(e.target&&e.target.closest&&e.target.closest('.num-hit'));
-    },true);
-  }
+  if(big)attachGroupGrab(p);
 }
 /* rotate / recolor a live marker without rebuilding it (keeps input focus) */
 function refreshMarkerGraphic(p){
@@ -1700,14 +1789,8 @@ function refreshMarkerGraphic(p){
   const disc=el.querySelector('.disc');
   const dirgrp=el.querySelector('.dirgrp');
   if(dirgrp){
-    const dir=has?p.bearing:(p.clusterDir!=null?p.clusterDir:0);
-    dirgrp.setAttribute('transform','rotate('+dir+' 48 48)');
-    const t=el.querySelector('.stn-txt');
-    if(t){
-      t.setAttribute('transform','rotate('+(-dir)+' 48 12)');
-      t.setAttribute('fill',has?'#F25C05':'#B7BEC3');
-    }
-    const w=el.querySelector('.wedge'); if(w)w.style.display=has?'':'none';
+    /* one bearing change can shift its ring-mates' numbers, so redraw the ring */
+    photos.forEach(x=>{ if(x.clusterCenter===p.clusterCenter&&x.marker)setStationIcon(x); });
     return;
   }
   const wedge=el.querySelector('.wedge');

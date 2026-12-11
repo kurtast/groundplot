@@ -36,11 +36,11 @@ const iconSize=p=>p.marker.options.icon.options.iconSize[0];
 /* zoomed to fit a whole lot (~z17): 12 m ≈ 26px — crowded → pins shrink */
 map.setView([53.5+12*M,-113.5],17,{animate:false});
 window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
-assert(iconSize(a)===44&&iconSize(b)===44&&iconSize(c)===44,'crowded pins shrink to 44px so rays show through');
+assert(iconSize(a)===42&&iconSize(b)===42&&iconSize(c)===42,'crowded pins shrink (to 42px) so rays show through');
 assert(iconSize(far)===64,'lone station keeps full size');
 const el=b.marker.getElement();
-assert(el&&el.querySelector('svg').getAttribute('width')==='44','shrunken SVG actually rendered');
-assert(el.querySelector('text').getAttribute('font-size')==='15','number bumped up inside the small pin (stays legible)');
+assert(el&&el.querySelector('svg').getAttribute('width')==='42','shrunken SVG actually rendered');
+assert(el.querySelector('text').getAttribute('font-size')==='17','number bumped up inside the small pin (stays legible)');
 
 /* rays are untouched by the shrink — still constant length */
 const rays=[...document.querySelectorAll('#map path[stroke="#F25C05"]')].filter(p=>['2','2.5'].includes(p.getAttribute('stroke-width')));
@@ -54,13 +54,38 @@ assert(iconSize(a)===64&&iconSize(b)===64&&iconSize(c)===64,'zooming in restores
 /* zoom back out: shrink again (it tracks the view both ways) */
 map.setView([53.5+12*M,-113.5],17,{animate:false});
 window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
-assert(iconSize(b)===44,'zooming out shrinks them again');
+assert(iconSize(b)===42,'zooming out shrinks them again');
 
 /* grouped rings are not part of the shrink game */
 window.setPos(b,{lat:53.5+2*M,lng:-113.5});
 window.refreshClustersAndMarkers(); await new Promise(r=>setTimeout(r,200));
 assert(a.clusterSize===2,'a+b grouped now');
-assert(a.marker.options.icon.options.iconSize[0]===96,'rings keep their own size');
+map.setView([53.5+12*M,-113.5],17,{animate:false});
+window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
+assert(iconSize(a)<96&&iconSize(a)===iconSize(b),'crowded ring shrinks too (both members agree: '+iconSize(a)+'px)');
+map.setView([53.5+12*M,-113.5],20,{animate:false});
+window.updateCrowding(); await new Promise(r=>setTimeout(r,100));
+assert(iconSize(a)===96,'ring back to full 96px with room around it');
+
+/* five photos from one spot, all facing ~north: the numbers must not stack */
+const spot=[0,1,2,3,4].map(k=>window.addCapturedPhoto(blob,at(53.55+k*0.3*M,-113.55),350+k*4,new Date()));
+window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
+assert(spot.every(p=>p.clusterSize===5),'five-photo same-spot ring');
+const lbl=()=>spot.map(p=>{const t=p.marker.getElement().querySelector('.stn-txt');
+  const sz=iconSize(p); return {x:+t.getAttribute('x')-sz/2,y:+t.getAttribute('y')-sz/2,f:+t.getAttribute('font-size')};});
+const minGap=L=>{let m=1e9;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)m=Math.min(m,Math.hypot(L[i].x-L[j].x,L[i].y-L[j].y));return m;};
+for(const z of [20,18,16]){
+  map.setView([53.55,-113.55],z,{animate:false}); window.updateCrowding(); await new Promise(r=>setTimeout(r,50));
+  const L=lbl();
+  assert(minGap(L)>=L[0].f*1.1,'z'+z+': ring numbers spread apart (closest '+minGap(L).toFixed(1)+'px, font '+L[0].f+'px)');
+}
+/* wedges still point the true way, only the numbers moved */
+const w=spot[2].marker.getElement().querySelector('.dirgrp').getAttribute('transform');
+assert(/rotate\(358\)/.test(w),'wedge keeps the real bearing ('+w+')');
+/* a bearing edit re-spreads the ring-mates without a full rebuild */
+spot[0].bearing=180; window.refreshMarkerGraphic(spot[0]); await new Promise(r=>setTimeout(r,50));
+const L2=lbl(); assert(L2[0].y>0,'edited member\'s number follows its new facing (south)');
+assert(minGap(L2)>=L2[0].f*1.1,'still no overlaps after the edit');
 
 server.close();
 if(fails){console.error(fails+' FAILURES');process.exit(1);}
