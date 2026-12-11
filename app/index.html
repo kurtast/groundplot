@@ -598,6 +598,12 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .pro-card .st-archived select.proj-status{color:var(--ink-soft)}
 .proj-row.st-archived .proj-name{color:var(--ink-soft)}
 .proj-tools[hidden]{display:none}
+.proj-store{margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);line-height:1.45}
+.ps-bar{height:8px;border:1px solid var(--ink);border-radius:2px;background:var(--white);margin-bottom:5px;overflow:hidden}
+.ps-bar span{display:block;height:100%;background:var(--ink);width:0}
+.proj-store.warn .ps-bar span{background:var(--orange)}
+.proj-store.warn .ps-used{color:var(--orange);font-weight:700}
+.ps-backup.due{color:var(--orange)}
 .pro-card .proj-tools input{flex:1;min-width:0;margin:0}
 .proj-tools #projSort{font-family:var(--mono);font-size:16px;padding:7px;border:1px solid var(--line);border-radius:3px;background:var(--white)}
 #tbJob{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--ink);border-top:none;font-size:13px}
@@ -1029,7 +1035,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.5.4</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.6.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1188,6 +1194,17 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       </select>
     </div>
     <div id="projList"></div>
+    <div id="projStore" class="proj-store">
+      <div class="ps-bar"><span></span></div>
+      <div class="ps-used"></div>
+      <div class="ps-keep"></div>
+      <div class="ps-backup"></div>
+    </div>
+    <div class="pro-row">
+      <button id="projBackup" class="btn" type="button" title="One file with every project, to keep off this phone">Back up all projects</button>
+      <button id="projRestore" class="btn" type="button" title="Add the projects from a backup file">Restore backup…</button>
+      <input id="restoreInput" type="file" accept=".zip,application/zip" hidden>
+    </div>
     <div class="pro-row">
       <span class="spacer"></span>
       <button id="projClose" class="btn" type="button">Close</button>
@@ -1361,8 +1378,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.5.4'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v55'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.6.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v56'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -3795,10 +3812,11 @@ async function projWriteChecked(id,meta,files,plan){
 async function backfillIndex(){
   const idx=await projIndex(); let changed=false;
   for(const e of idx){
-    if(e.date!==undefined&&e.thumb!==undefined)continue;
+    if(e.date!==undefined&&e.thumb!==undefined&&e.bytes!==undefined)continue;
     const m=await idbGet('pm:'+e.id); if(!m)continue;
     if(e.date===undefined){ const j=jobFromMeta(m,e); e.client=j.client; e.loc=j.loc; e.date=j.date; }
     if(e.thumb===undefined){ e.sketch=sketchPts(m); e.thumb=await listThumb(m,(await idbGet('pf:'+e.id))||[]); }
+    if(e.bytes===undefined)e.bytes=filesBytes((await idbGet('pf:'+e.id))||[],await idbGet('pp:'+e.id));
     changed=true;
   }
   if(changed)await idbPut('projIndex',idx);
@@ -3905,7 +3923,8 @@ function autosaveNow(){
     try{
       await idbPut('pm:'+id,meta);
       if(withFiles){ await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan); }
-      const pic=withFiles?{thumb:await listThumb(meta,files)}:{};
+      const pic=withFiles?{thumb:await listThumb(meta,files),bytes:filesBytes(files,plan)}:{};
+      if(!autosaveNow.persistAsked){ autosaveNow.persistAsked=true; askPersist(); }
       await projIndexPut({id,name:projDisplayName(),client:reportCfg.client||'',loc:reportCfg.lsd||'',
         date:$('tbDate').value.trim(),savedAt:Date.now(),count:photos.length,sketch:sketchPts(meta),...pic});
       await idbSet('curProj',id);
@@ -4161,7 +4180,7 @@ async function duplicateProject(id){
       const m2=JSON.parse(JSON.stringify(meta)); m2.meta=m2.meta||{}; m2.meta.project=nm;
       await projWriteChecked(nid,m2,files,plan);
       await projIndexPut({id:nid,name:nm,client:(ent&&ent.client)||'',loc:(ent&&ent.loc)||'',date:(ent&&ent.date)||'',
-        thumb:(ent&&ent.thumb)||'',sketch:(ent&&ent.sketch)||null,
+        thumb:(ent&&ent.thumb)||'',sketch:(ent&&ent.sketch)||null,bytes:(ent&&ent.bytes)||0,
         savedAt:Date.now(),count:files.length});
     });
     notice('Copy made. It’s in the project list.');
@@ -4247,7 +4266,7 @@ async function renderProjList(){
     const mt=document.createElement('div'); mt.className='proj-meta';
     const n=cur?photos.length:(rec.count||0);
     const bits=[cur?'Open now':'',rec.client||'',rec.loc||'',
-      rec.date?'visit '+rec.date:'',n+' photo'+(n===1?'':'s')].filter(Boolean);
+      rec.date?'visit '+rec.date:'',n+' photo'+(n===1?'':'s'),rec.bytes?fmtBytes(rec.bytes):''].filter(Boolean);
     mt.textContent=bits.join(' · ');
     if(rec.savedAt)mt.title='Saved '+fmtWhen(rec.savedAt);
     info.appendChild(nm); info.appendChild(mt);
@@ -4280,11 +4299,139 @@ async function renderProjList(){
     el.appendChild(row);
   });
 }
+/* ---------- storage meter + backup of every project ----------
+   Phones can clear a website's storage when space runs low, unless the site is
+   marked persistent. We ask for that once there is work worth keeping, show how
+   much room GroundPlot uses, and offer one file that holds every job. */
+const blobSize=b=>(b&&isFinite(b.size))?b.size:0;
+function filesBytes(files,plan){ return (files||[]).reduce((n,f)=>n+blobSize(f&&f.blob),0)+blobSize(plan&&plan.blob); }
+async function askPersist(){
+  try{ if(navigator.storage&&navigator.storage.persisted&&!(await navigator.storage.persisted())
+      &&navigator.storage.persist)await navigator.storage.persist(); }catch(_){}
+}
+function agoText(t){
+  const d=Math.floor((Date.now()-t)/86400000);
+  return d<=0?'today':d===1?'yesterday':d+' days ago';
+}
+async function renderStorage(){
+  const box=$('projStore'); if(!box)return;
+  const idx=await projIndex();
+  const mine=idx.reduce((n,e)=>n+(e.bytes||0),0);
+  let used=null, quota=null, kept=null;
+  try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); used=e.usage; quota=e.quota; } }catch(_){}
+  try{ if(navigator.storage&&navigator.storage.persisted)kept=await navigator.storage.persisted(); }catch(_){}
+  const total=used!=null?used:mine;
+  const bar=box.querySelector('.ps-bar span');
+  const pct=(quota&&total!=null)?Math.min(100,100*total/quota):0;
+  bar.style.width=(quota?Math.max(pct,1.5):0)+'%';
+  box.classList.toggle('warn',pct>=80);
+  box.querySelector('.ps-used').textContent='GroundPlot is using '+fmtBytes(total||0)
+    +(quota?' of '+fmtBytes(quota)+' it may use on this phone':' on this phone')+'.';
+  box.querySelector('.ps-keep').textContent=kept===true?'✓ Protected: the phone won’t clear it to free up space.'
+    :kept===false?'Not protected: the phone may clear it if space runs low. Back up regularly.':'';
+  const lb=parseInt(lsGet('gp_lastBackup'),10);
+  const old=!lb||Date.now()-lb>14*86400000;
+  const lbEl=box.querySelector('.ps-backup');
+  lbEl.textContent=lb?'Last backup '+agoText(lb)+'.':(idx.length?'No backup yet.':'');
+  lbEl.classList.toggle('due',!!idx.length&&old);
+}
+const backupName=()=>{const t=new Date();return 'groundplot-backup-'+t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate())+'.zip';};
+async function buildBackupBlob(){
+  if(curProj&&curLoaded){ autoFilesDirty=true; scheduleAutosave(); }
+  await flushAutosave();
+  const idx=await projIndex();
+  const outer=new JSZip();
+  const man={app:'groundplot',kind:'backup',version:1,made:new Date().toISOString(),appVersion:APP_VERSION,projects:[]};
+  for(const e of idx){
+    const meta=await idbGet('pm:'+e.id); if(!meta)continue;
+    const files=(await idbGet('pf:'+e.id))||[], plan=(await idbGet('pp:'+e.id))||null;
+    const m=JSON.parse(JSON.stringify(meta));
+    if(m.plan&&plan&&plan.name)m.plan.name=plan.name;
+    /* each job is a normal project file, so one can also be opened on its own */
+    const inner=new JSZip();
+    inner.file('project.json',JSON.stringify(m,null,1));
+    files.forEach((f,i)=>{ if(f&&f.blob)inner.file('photos/'+i+'_'+zipSafe(f.name),f.blob); });
+    if(plan&&plan.blob)inner.file('plan/'+zipSafe(plan.name||'plan.png'),plan.blob);
+    const fn='projects/'+(String(e.name||'project').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'project')+'_'+e.id+'.groundplot';
+    outer.file(fn,await inner.generateAsync({type:'blob',compression:'STORE'}));
+    man.projects.push({id:e.id,file:fn,name:e.name||'',client:e.client||'',loc:e.loc||'',date:e.date||'',
+      status:e.status||'active',savedAt:e.savedAt||null,count:files.length});
+  }
+  outer.file('backup.json',JSON.stringify(man,null,1));
+  return {blob:await outer.generateAsync({type:'blob',compression:'STORE'}),n:man.projects.length};
+}
+async function backupAll(){
+  if(!window.JSZip){notice('JSZip failed to load — cannot build the backup.',true);return;}
+  if(!(await projIndex()).length){notice('No projects to back up yet.');return;}
+  const b=$('projBackup'); b.disabled=true; b.textContent='Packing…';
+  try{
+    const {blob,n}=await buildBackupBlob();
+    const nm=backupName();
+    lsSet('gp_lastBackup',String(Date.now()));
+    sendFile(blob,nm,'application/zip',true);
+    notice('Backup of '+n+' project'+(n===1?'':'s')+' ready ('+fmtBytes(blob.size)+'). Keep it somewhere off this phone, like email, Drive or a computer.');
+  }catch(err){ notice('Backup failed ('+((err&&err.message)||'error')+').',true); }
+  finally{ b.disabled=false; b.textContent='Back up all projects'; renderStorage(); }
+}
+async function restoreBackup(file){
+  if(!window.JSZip){notice('JSZip failed to load — cannot read the backup.',true);return;}
+  let outer;
+  try{ outer=await JSZip.loadAsync(file); }catch(err){ notice('That file isn’t a GroundPlot backup ('+err.message+').',true); return; }
+  const mf=outer.file('backup.json');
+  if(!mf){
+    if(outer.file('project.json')){ $('projModal').hidden=true; return openProjectFile(file); }
+    notice('That file isn’t a GroundPlot backup (no backup.json).',true); return;
+  }
+  let man; try{ man=JSON.parse(await mf.async('string')); }catch(_){ man=null; }
+  const list=(man&&Array.isArray(man.projects))?man.projects.filter(p=>p&&typeof p.file==='string'):[];
+  if(!list.length){notice('That backup holds no projects.');return;}
+  const have=new Set((await projIndex()).map(x=>x.id));
+  if(!confirm('Restore '+list.length+' project'+(list.length===1?'':'s')+' from this backup? Projects already on this phone are left as they are.'))return;
+  let added=0, skipped=0, bad=0;
+  for(const p of list){
+    const okId=typeof p.id==='string'&&/^p[\w]{1,40}$/.test(p.id);
+    if(okId&&have.has(p.id)){skipped++;continue;}
+    try{
+      const zf=outer.file(p.file); if(!zf)throw new Error('missing');
+      const inner=await JSZip.loadAsync(await zf.async('blob'));
+      const jf=inner.file('project.json'); if(!jf)throw new Error('no project.json');
+      const data=JSON.parse(await jf.async('string'));
+      const kept=[], files=[];
+      for(let i=0;i<(data.photos||[]).length;i++){
+        const d=data.photos[i];
+        const e=inner.file('photos/'+i+'_'+zipSafe(d.name))||inner.file('photos/'+i+'_'+d.name);
+        const blob=e?await e.async('blob'):null;
+        if(!blob)continue;
+        kept.push(d); files.push({name:String(d.name||'photo.jpg'),blob:new Blob([blob],{type:/\.png$/i.test(d.name)?'image/png':'image/jpeg'})});
+      }
+      data.photos=kept;
+      let plan=null;
+      if(data.plan&&data.plan.name){
+        const e=inner.file('plan/'+zipSafe(data.plan.name))||inner.file('plan/'+data.plan.name);
+        const pb=e?await e.async('blob'):null;
+        if(pb)plan={name:data.plan.name,w:data.plan.w,h:data.plan.h,mPerUnit:data.plan.mPerUnit||null,blob:pb};
+        else data.plan=null;
+      }
+      const id=(okId&&!have.has(p.id))?p.id:newProjId();
+      await projWriteChecked(id,data,files,plan);
+      const j=jobFromMeta(data,{name:p.name});
+      await projIndexPut({id,name:String(p.name||j.name||'Untitled site').slice(0,200),client:j.client,loc:j.loc,date:j.date,
+        status:PROJ_STATUS[p.status]?p.status:'active',savedAt:isFinite(p.savedAt)?Number(p.savedAt):Date.now(),
+        count:files.length,bytes:filesBytes(files,plan),sketch:sketchPts(data),thumb:await listThumb(data,files)});
+      have.add(id); added++;
+    }catch(_){ bad++; }
+  }
+  await renderProjList(); await renderStorage();
+  notice('Restored '+added+' project'+(added===1?'':'s')
+    +(skipped?', '+skipped+' already on this phone':'')+(bad?', '+bad+' could not be read':'')+'.',!!bad);
+}
+
 async function openProjectsModal(){
   if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
   $('projSearch').value='';
   await renderProjList();
   $('projModal').hidden=false;
+  renderStorage();
 }
 
 function hasContent(){
@@ -6690,6 +6837,9 @@ function buildPhotoSheets(){
   $('projNew').addEventListener('click',newProject);
   $('projSearch').addEventListener('input',renderProjList);
   document.querySelectorAll('#projShow button').forEach(b=>b.addEventListener('click',()=>{ lsSet('gp_projShow',b.dataset.show); renderProjList(); }));
+  $('projBackup').addEventListener('click',backupAll);
+  $('projRestore').addEventListener('click',()=>$('restoreInput').click());
+  $('restoreInput').addEventListener('change',()=>{ const f=$('restoreInput').files[0]; if(f)restoreBackup(f); $('restoreInput').value=''; });
   $('projSort').addEventListener('change',()=>{ lsSet('gp_projSort',$('projSort').value); renderProjList(); });
   $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
   $('jobGo').addEventListener('click',submitJobForm);
