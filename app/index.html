@@ -564,6 +564,16 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 #sendModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden]{display:none}
 #sendModal[hidden]{display:none}
+#projList{max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
+.proj-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.proj-row.cur{background:rgba(242,92,5,.07);box-shadow:inset 3px 0 0 var(--orange)}
+.proj-info{flex:1 1 180px;min-width:0;text-align:left;background:none;border:0;padding:2px 4px;cursor:pointer;color:inherit;font:inherit}
+.proj-name{font-family:var(--head);font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj-meta{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:2px}
+.proj-row.cur .proj-meta{color:var(--orange)}
+.proj-acts{display:flex;gap:6px;flex-wrap:wrap}
+.proj-acts .proj-del{color:var(--ink-soft);border-color:var(--ink-faint)}
+.proj-empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
 #sendName{font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--ink-soft)}
 #repModal .pro-card{max-height:92vh;overflow-y:auto}
 .pro-card{background:var(--white);border:2px solid var(--ink);max-width:440px;width:100%;padding:18px}
@@ -779,12 +789,13 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     <div class="menu-wrap">
       <button class="btn menu-btn" type="button">Project</button>
       <div class="menu">
-        <button id="projBtn" class="btn" type="button">My projects…</button>
+        <button id="projBtn" class="btn" type="button">Projects…</button>
+        <button id="projNewBtn" class="btn" type="button">New project</button>
         <button id="saveBtn" class="btn" type="button">Save project file</button>
         <button id="openBtn" class="btn" type="button">Open project file</button>
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
         <button id="shareBtn" class="btn" type="button" title="Send the project file by email / chat">Share project…</button>
-        <button id="clearBtn" class="btn" type="button" disabled>Clear all photos</button>
+        <button id="clearBtn" class="btn" type="button" disabled title="Empties the open project only">Clear this project</button>
         <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
       </div>
     </div>
@@ -967,7 +978,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.3.12</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.4.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1105,12 +1116,14 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 <!-- my projects modal -->
 <div id="projModal" class="no-print" hidden>
   <div class="pro-card">
-    <h3>MY PROJECTS</h3>
-    <p>Projects stored on this device. "Save project" (toolbar) still exports a portable
-       .groundplot file — this list is for quick switching between sites.</p>
-    <div id="projList" style="max-height:45vh;overflow-y:auto"></div>
+    <h3>PROJECTS</h3>
+    <p>Each job saves itself on this phone as you work. Tap a project to open it.
+       To move a job to another device, use <b>Save project file</b>.</p>
+    <div class="pro-row" style="margin:4px 0 8px">
+      <button id="projNew" class="btn primary" type="button">+ New project</button>
+    </div>
+    <div id="projList"></div>
     <div class="pro-row">
-      <button id="projSave" class="btn primary" type="button">Save current as project</button>
       <span class="spacer"></span>
       <button id="projClose" class="btn" type="button">Close</button>
     </div>
@@ -1258,8 +1271,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.3.12'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v49'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.4.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v50'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -3318,8 +3331,9 @@ function clearAll(){
   track=[]; trackShow=true; updateTrackLine();
   figHistReset();
   if(markerLayer)markerLayer.clearLayers();
-  idbDel('meta');idbDel('files');idbDel('plan');
   renumberAndRender();
+  /* clears the OPEN project only (other projects are untouched) — and sticks */
+  scheduleAutosave(true); flushAutosave();
 }
 
 /* ================= save / reopen project (.groundplot) ================= */
@@ -3501,6 +3515,9 @@ async function openProjectFile(file){
     const jf=zip.file('project.json');
     if(!jf)throw new Error('not a GroundPlot project (no project.json)');
     const data=JSON.parse(await jf.async('string'));
+    /* an opened file becomes its own project; the one that was open stays in the list */
+    await flushAutosave();
+    curLoaded=false;
     await loadProjectData(data,
       async i=>{
         const d=data.photos[i];
@@ -3511,8 +3528,14 @@ async function openProjectFile(file){
         const e=zip.file('plan/'+zipSafe(name))||zip.file('plan/'+name);
         return e?await e.async('blob'):null;
       });
-    notice('Project restored — '+photos.length+' photo(s).');
-  }catch(err){notice('Could not open that project file ('+err.message+').',true);}
+    if(autoT){clearTimeout(autoT);autoT=null;}
+    curProj=newProjId(); curName=file.name.replace(/\.[^.]+$/,''); curLoaded=true; autoFilesDirty=true;
+    await autosaveNow();
+    notice('Project file opened as “'+projDisplayName()+'” — '+photos.length+' photo(s). It’s now in your project list.');
+  }catch(err){
+    notice('Could not open that project file ('+err.message+').',true);
+    if(curProj&&!curLoaded){ try{ await loadProjectById(curProj); }catch(_){ } }
+  }
 }
 async function loadProjectData(data,getPhotoBlob,getPlanBlob){
   photos.forEach(p=>URL.revokeObjectURL(p.url));
@@ -3582,92 +3605,119 @@ async function idbDel(k){try{const db=await idbOpen();
   await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');
     tx.objectStore('kv').delete(k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error);});
   db.close();}catch(_){}}
-/* ---------- multi-project manager (device-local, same IndexedDB) ---------- */
-async function projIndex(){ return (await idbGet('projIndex'))||[]; }
-async function saveDeviceProject(){
-  if(!('indexedDB' in window)){notice('On-device projects need IndexedDB (not available here).',true);return;}
-  if(!hasContent()){notice('Nothing to save yet — add photos or draw on the map first.');return;}
-  const name=prompt('Project name:',$('tbProject').value.trim()||'Untitled site');
-  if(name==null||!name.trim())return;
-  const id='p'+Date.now();
-  await idbSet('proj:'+id,{
-    id, name:name.trim(), savedAt:Date.now(),
-    meta:projectJSON(),
-    files:photos.map(p=>({name:p.name,blob:p.file})),
-    plan:(planImage&&planImage.blob)?{name:planImage.name,w:planImage.w,h:planImage.h,
-      mPerUnit:planImage.mPerUnit||null,blob:planImage.blob}:null
-  });
-  const idx=await projIndex();
-  idx.unshift({id,name:name.trim(),savedAt:Date.now(),count:photos.length});
-  await idbSet('projIndex',idx);
-  await renderProjList();
-  notice('“'+name.trim()+'” saved on this device ('+photos.length+' photos).');
+/* ---------- projects (device-local, same IndexedDB) ----------
+   Every job is its own project and saves itself as you work; the list lets you
+   start a new one, switch, rename, copy or delete without leaving the app.
+     'projIndex'  [{id,name,savedAt,count}]   the list
+     'curProj'    id of the project that is open
+     'pm:'+id     projectJSON()  ·  'pf:'+id [{name,blob}]  ·  'pp:'+id plan|null
+   Moved over once at boot (1.3.12 and earlier): the single autosaved session
+   ('meta'/'files'/'plan') becomes a project, and "Save current as project"
+   snapshots ('proj:'+id) become ordinary projects. Old keys are only deleted
+   after the copy has been read back and checked. */
+async function idbPut(k,v){ /* like idbSet, but a failure is reported, not swallowed */
+  const db=await idbOpen();
+  try{ await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');
+    tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error);}); }
+  finally{ db.close(); }
 }
-async function openDeviceProject(id){
-  const rec=await idbGet('proj:'+id);
-  if(!rec){notice('That project could not be loaded.',true);return;}
-  if(rec.plan&&rec.meta&&rec.meta.plan){rec.meta.plan.name=rec.plan.name;rec.meta.plan.mPerUnit=rec.plan.mPerUnit;}
-  await loadProjectData(rec.meta,
-    async i=>rec.files[i]?rec.files[i].blob:null,
-    async n=>(rec.plan&&rec.plan.blob)?rec.plan.blob:null);
-  $('projModal').hidden=true;
-  notice('“'+rec.name+'” opened — '+photos.length+' photos.');
+let curProj=null;      /* id of the open project; null until the first piece of work */
+let curName='';        /* list name, used when the title block's Project field is blank */
+let curLoaded=false;   /* curProj's data is in memory, so saving it can't blank it */
+let projQ=Promise.resolve();
+function projSerial(fn){ const p=projQ.then(fn,fn); projQ=p.catch(()=>{}); return p; }
+let projReadyResolve; const projReady=new Promise(r=>{projReadyResolve=r;});
+const newProjId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const projDisplayName=()=>$('tbProject').value.trim()||curName||'Untitled site';
+async function projIndex(){ const v=await idbGet('projIndex'); return Array.isArray(v)?v:[]; }
+async function projIndexPut(e){
+  const idx=await projIndex(); const i=idx.findIndex(x=>x.id===e.id);
+  if(i>=0)idx[i]=Object.assign(idx[i],e); else idx.unshift(e);
+  await idbPut('projIndex',idx);
 }
-async function deleteDeviceProject(id){
-  await idbDel('proj:'+id);
-  const idx=(await projIndex()).filter(x=>x.id!==id);
-  await idbSet('projIndex',idx);
-  await renderProjList();
+async function projIndexDrop(id){ await idbPut('projIndex',(await projIndex()).filter(x=>x.id!==id)); }
+function sameFiles(a,b){
+  return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length
+    &&a.every((f,i)=>b[i]&&b[i].blob&&(!f.blob||b[i].blob.size===f.blob.size));
 }
-async function renderProjList(){
-  const el=$('projList'); el.innerHTML='';
-  const idx=await projIndex();
-  if(!idx.length){
-    el.innerHTML='<p style="font-family:var(--mono);font-size:12px;color:var(--ink-faint)">No projects stored on this device yet.</p>';
-    return;
+/* write one project's three records, then read them back before trusting them */
+async function projWriteChecked(id,meta,files,plan){
+  await idbPut('pm:'+id,meta); await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan||null);
+  const m2=await idbGet('pm:'+id), f2=await idbGet('pf:'+id);
+  if(!m2||!sameFiles(files,f2))throw new Error('copy did not read back');
+}
+async function migrateOldStorage(){
+  /* 1 · "Save current as project" snapshots */
+  for(const e of await projIndex()){
+    if(await idbGet('pm:'+e.id))continue;
+    const rec=await idbGet('proj:'+e.id);
+    if(!rec||!rec.meta)continue;
+    try{
+      const plan=rec.plan?{name:rec.plan.name,w:rec.plan.w,h:rec.plan.h,mPerUnit:rec.plan.mPerUnit||null,blob:rec.plan.blob}:null;
+      await projWriteChecked(e.id,rec.meta,rec.files||[],plan);
+      await idbDel('proj:'+e.id);
+    }catch(_){ idbDel('pm:'+e.id); }   /* keep the old record; try again next launch */
   }
-  idx.forEach(rec=>{
-    const row=document.createElement('div');
-    row.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)';
-    const info=document.createElement('div'); info.style.flex='1'; info.style.minWidth='0';
-    const nm=document.createElement('div'); nm.textContent=rec.name;
-    nm.style.cssText='font-family:var(--head);font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    const mt=document.createElement('div');
-    mt.textContent=new Date(rec.savedAt).toISOString().slice(0,10)+' · '+rec.count+' photo'+(rec.count===1?'':'s');
-    mt.style.cssText='font-family:var(--mono);font-size:11px;color:var(--ink-soft)';
-    info.appendChild(nm); info.appendChild(mt);
-    const op=document.createElement('button'); op.type='button'; op.className='pin-btn'; op.textContent='Open';
-    op.addEventListener('click',()=>{
-      if(photos.length&&!confirm('Open “'+rec.name+'”? Unsaved changes to the current session will be replaced (autosave keeps a copy until then).'))return;
-      openDeviceProject(rec.id);
-    });
-    const dx=document.createElement('button'); dx.type='button'; dx.className='pin-btn'; dx.textContent='Delete';
-    dx.style.color='var(--ink-soft)'; dx.style.borderColor='var(--ink-faint)';
-    dx.addEventListener('click',()=>{
-      if(confirm('Delete “'+rec.name+'” from this device? (Exported project files are unaffected.)'))
-        deleteDeviceProject(rec.id);
-    });
-    row.appendChild(info); row.appendChild(op); row.appendChild(dx);
-    el.appendChild(row);
-  });
+  /* 2 · the single autosaved session from before projects saved themselves */
+  const meta=await idbGet('meta');
+  if(!meta)return;
+  const files=(await idbGet('files'))||[], plan=(await idbGet('plan'))||null;
+  const work=files.length||(Array.isArray(meta.figAnn)&&meta.figAnn.length)
+    ||(Array.isArray(meta.track)&&meta.track.length>1)||(plan&&plan.blob);
+  if(!work){ await idbDel('meta');await idbDel('files');await idbDel('plan'); return; }
+  const id=newProjId();
+  try{
+    await projWriteChecked(id,meta,files,plan);
+    await projIndexPut({id,name:(meta.meta&&String(meta.meta.project||'').trim())||'Untitled site',
+      savedAt:Date.now(),count:files.length});
+    await idbPut('curProj',id);
+  }catch(_){
+    idbDel('pm:'+id);idbDel('pf:'+id);idbDel('pp:'+id);
+    notice('Your last session could not be moved into the project list (phone storage may be full). It is still here: save a project file to be safe.',true);
+    return 'legacy';
+  }
+  await idbDel('meta');await idbDel('files');await idbDel('plan');
 }
-
-function hasContent(){
-  return photos.length>0||figAnn.length>0||track.length>1||!!planImage;
+async function loadProjectById(id){
+  const meta=await idbGet('pm:'+id);
+  if(!meta)return false;
+  const files=(await idbGet('pf:'+id))||[], plan=await idbGet('pp:'+id);
+  if(plan&&plan.blob&&meta.plan){meta.plan.name=plan.name;meta.plan.w=plan.w;meta.plan.h=plan.h;
+    if(plan.mPerUnit!=null)meta.plan.mPerUnit=plan.mPerUnit;}
+  const ent=(await projIndex()).find(x=>x.id===id);
+  curLoaded=false;
+  await loadProjectData(meta,
+    async i=>(files[i]&&files[i].blob)||null,
+    async n=>(plan&&plan.blob)||null);
+  if(autoT){clearTimeout(autoT);autoT=null;}
+  curProj=id; curName=(ent&&ent.name)||''; curLoaded=true; autoFilesDirty=false;
+  await idbSet('curProj',id);
+  return true;
 }
-let autoT=null, autoFilesDirty=false, sessionHadContent=false;
-async function autosaveNow(){
+function autosaveNow(){
   autoT=null;
-  if(hasContent())sessionHadContent=true;
-  /* a boot-time or race-condition save of an EMPTY app must never
-     overwrite a session someone is counting on getting back */
-  if(!hasContent()&&!sessionHadContent)return;
-  await idbSet('meta',projectJSON());
-  if(autoFilesDirty){
+  return projSerial(async()=>{
+    await projReady;
+    if(!curProj){
+      if(!hasContent())return;          /* nothing worth a project yet */
+      curProj=newProjId(); curLoaded=true; curName=''; autoFilesDirty=true;
+    }else if(!curLoaded)return;          /* mid-switch: never write a half-loaded app */
+    const id=curProj, meta=projectJSON(), withFiles=autoFilesDirty;
+    const files=withFiles?photos.map(p=>({name:p.name,blob:p.file})):null;
+    const plan=withFiles?((planImage&&planImage.blob)?{name:planImage.name,w:planImage.w,h:planImage.h,
+      mPerUnit:planImage.mPerUnit||null,blob:planImage.blob}:null):null;
     autoFilesDirty=false;
-    await idbSet('files',photos.map(p=>({name:p.name,blob:p.file})));
-    await idbSet('plan',(planImage&&planImage.blob)?{name:planImage.name,w:planImage.w,h:planImage.h,blob:planImage.blob}:null);
-  }
+    try{
+      await idbPut('pm:'+id,meta);
+      if(withFiles){ await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan); }
+      await projIndexPut({id,name:projDisplayName(),savedAt:Date.now(),count:photos.length});
+      await idbSet('curProj',id);
+    }catch(err){
+      if(withFiles)autoFilesDirty=true;
+      if(!autosaveNow.warned){ autosaveNow.warned=true;
+        notice('Autosave failed ('+((err&&err.message)||'storage error')+'). Save a project file to keep this work.',true); }
+    }
+  });
 }
 function scheduleAutosave(filesToo){
   if(!('indexedDB' in window))return;
@@ -3676,34 +3726,157 @@ function scheduleAutosave(filesToo){
   autoT=setTimeout(autosaveNow,1200);
 }
 /* the debounce loses the last edit if the app is killed within a second —
-   flush the moment we're backgrounded */
+   flush the moment we're backgrounded (and before switching projects) */
 function flushAutosave(){
-  if(autoT){clearTimeout(autoT);autosaveNow();}
+  if(autoT){clearTimeout(autoT);return autosaveNow();}
+  return projQ;
 }
-async function tryRestoreAutosave(){
-  if(!('indexedDB' in window))return;
-  const meta=await idbGet('meta'), files=await idbGet('files');
-  const metaWork=meta&&((files&&files.length)
-    ||(Array.isArray(meta.figAnn)&&meta.figAnn.length)
-    ||(Array.isArray(meta.track)&&meta.track.length>1));
-  if(!metaWork||photos.length)return;
-  /* restore WITHOUT asking — an accidental exit must cost nothing.
-     the notice offers the way out, not the way back in */
-  const plan=await idbGet('plan');
-  if(plan&&plan.blob&&meta.plan){meta.plan.name=plan.name;meta.plan.w=plan.w;meta.plan.h=plan.h;}
+/* empty workspace, ready for a new job */
+async function resetWorkspace(name){
+  await loadProjectData({meta:{project:name||'',figure:'1'}},async()=>null,async()=>null);
+  const t=new Date(); $('tbDate').value=t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate());
+  updateCaption();
+}
+async function newProject(){
+  if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
+  const name=prompt('Name the new project (site, LSD or job number):','');
+  if(name==null)return;
+  await flushAutosave();
+  curLoaded=false;
+  await resetWorkspace(name.trim());
+  if(autoT){clearTimeout(autoT);autoT=null;}
+  curProj=newProjId(); curName=name.trim()||'Untitled site'; curLoaded=true; autoFilesDirty=true;
+  await autosaveNow();
+  $('projModal').hidden=true;
+  notice('New project “'+projDisplayName()+'” started. Your other projects are under Project › Projects.');
+}
+async function openProject(id){
+  if(id===curProj&&curLoaded){ $('projModal').hidden=true; return; }
+  await flushAutosave();
+  const ok=await loadProjectById(id);
+  if(!ok){ notice('That project could not be loaded.',true); if(curProj){curLoaded=true;} return; }
+  $('projModal').hidden=true;
+  notice('Opened “'+projDisplayName()+'” — '+photos.length+' photo'+(photos.length===1?'':'s')+'.');
+}
+async function renameProject(id){
+  const ent=(await projIndex()).find(x=>x.id===id); if(!ent)return;
+  const name=prompt('Project name:',ent.name||'');
+  if(name==null||!name.trim())return;
+  const nm=name.trim();
+  if(id===curProj){
+    $('tbProject').value=nm; curName=nm; updateCaption();
+    scheduleAutosave(); await flushAutosave();
+  }else{
+    await projSerial(async()=>{
+      const meta=await idbGet('pm:'+id);
+      if(meta){ meta.meta=meta.meta||{}; meta.meta.project=nm; await idbPut('pm:'+id,meta); }
+      await projIndexPut({id,name:nm});
+    });
+  }
+  await renderProjList();
+}
+async function duplicateProject(id){
+  if(id===curProj){ autoFilesDirty=true; scheduleAutosave(); await flushAutosave(); }
   try{
-    await loadProjectData(meta,
-      async i=>(files&&files[i])?files[i].blob:null,
-      async n=>(plan&&plan.blob)?plan.blob:null);
-  }catch(_){return;}
+    await projSerial(async()=>{
+      const ent=(await projIndex()).find(x=>x.id===id);
+      const meta=await idbGet('pm:'+id); if(!meta)throw new Error('not found');
+      const files=(await idbGet('pf:'+id))||[], plan=(await idbGet('pp:'+id))||null;
+      const nid=newProjId(), nm=((ent&&ent.name)||'Untitled site')+' (copy)';
+      const m2=JSON.parse(JSON.stringify(meta)); m2.meta=m2.meta||{}; m2.meta.project=nm;
+      await projWriteChecked(nid,m2,files,plan);
+      await projIndexPut({id:nid,name:nm,savedAt:Date.now(),count:files.length});
+    });
+    notice('Copy made. It’s in the project list.');
+  }catch(err){ notice('Could not copy that project ('+((err&&err.message)||'storage error')+').',true); }
+  await renderProjList();
+}
+async function deleteProject(id){
+  if(id===curProj){
+    if(autoT){clearTimeout(autoT);autoT=null;}
+    curProj=null; curLoaded=false; curName='';
+  }
+  await projSerial(async()=>{
+    await idbDel('pm:'+id); await idbDel('pf:'+id); await idbDel('pp:'+id); await idbDel('proj:'+id);
+    await projIndexDrop(id);
+    if((await idbGet('curProj'))===id)await idbDel('curProj');
+  });
+  if(!curProj&&hasContent()){ await resetWorkspace(''); if(autoT){clearTimeout(autoT);autoT=null;} }
+  await renderProjList();
+}
+function fmtWhen(t){
+  const d=new Date(t); if(isNaN(d))return '';
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());
+}
+async function renderProjList(){
+  const el=$('projList'); el.innerHTML='';
+  const idx=(await projIndex()).slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+  if(!idx.length){
+    el.innerHTML='<p class="proj-empty">No projects on this phone yet. Tap <b>New project</b>, or just start adding photos and one is made for you.</p>';
+    return;
+  }
+  idx.forEach(rec=>{
+    const cur=rec.id===curProj;
+    const row=document.createElement('div'); row.className='proj-row'+(cur?' cur':''); row.dataset.id=rec.id;
+    const info=document.createElement('button'); info.type='button'; info.className='proj-info';
+    const nm=document.createElement('div'); nm.className='proj-name';
+    nm.textContent=(cur?projDisplayName():rec.name)||'Untitled site';
+    const mt=document.createElement('div'); mt.className='proj-meta';
+    const n=cur?photos.length:(rec.count||0);
+    mt.textContent=(cur?'Open now · ':'')+n+' photo'+(n===1?'':'s')+(rec.savedAt?' · saved '+fmtWhen(rec.savedAt):'');
+    info.appendChild(nm); info.appendChild(mt);
+    info.addEventListener('click',()=>openProject(rec.id));
+    const acts=document.createElement('div'); acts.className='proj-acts';
+    const mk=(label,cls,fn)=>{const b=document.createElement('button'); b.type='button';
+      b.className='pin-btn '+cls; b.textContent=label; b.addEventListener('click',fn); acts.appendChild(b);};
+    if(!cur)mk('Open','proj-open',()=>openProject(rec.id));
+    mk('Rename','proj-ren',()=>renameProject(rec.id));
+    mk('Copy','proj-dup',()=>duplicateProject(rec.id));
+    mk('Delete','proj-del',()=>{
+      if(confirm('Delete “'+(rec.name||'Untitled site')+'” and its '+n+' photo'+(n===1?'':'s')+' from this phone? This can’t be undone. Save a project file first if you might need it again.'))
+        deleteProject(rec.id);
+    });
+    row.appendChild(info); row.appendChild(acts);
+    el.appendChild(row);
+  });
+}
+async function openProjectsModal(){
+  if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
+  await renderProjList();
+  $('projModal').hidden=false;
+}
+
+function hasContent(){
+  return photos.length>0||figAnn.length>0||track.length>1||!!planImage;
+}
+let autoT=null, autoFilesDirty=false;
+async function tryRestoreAutosave(){
+  if(!('indexedDB' in window)){projReadyResolve();return;}
+  let legacy=null;
+  try{ legacy=await migrateOldStorage(); }catch(_){}
+  if(legacy==='legacy'){
+    /* could not move it: still show the old session so nothing looks lost */
+    const meta=await idbGet('meta'), files=(await idbGet('files'))||[], plan=await idbGet('plan');
+    if(meta&&!photos.length){ try{ await loadProjectData(meta,async i=>(files[i]&&files[i].blob)||null,async()=>(plan&&plan.blob)||null);
+      autoFilesDirty=true; }catch(_){} }
+    projReadyResolve(); return;
+  }
+  const id=await idbGet('curProj');
+  if(!id||hasContent()){ projReadyResolve(); return; }  /* already working on something new */
+  let ok=false;
+  try{ ok=await loadProjectById(id); }catch(_){}
+  if(!ok){ await idbDel('curProj'); curProj=null; curLoaded=false; projReadyResolve(); return; }
+  projReadyResolve();
+  if(!hasContent())return;
+  /* reopened WITHOUT asking — an accidental exit must cost nothing */
   const d=document.createElement('div'); d.className='notice';
   const sp=document.createElement('span');
-  sp.textContent='Restored your last session'
-    +((files&&files.length)?' — '+files.length+' photo'+(files.length===1?'':'s')+'.':' (map markup).');
+  sp.textContent='Restored your last session: “'+projDisplayName()+'”'
+    +(photos.length?', '+photos.length+' photo'+(photos.length===1?'':'s')+'.':' (map markup).');
   d.appendChild(sp);
-  const x=document.createElement('button'); x.type='button'; x.className='pin-btn'; x.textContent='Start fresh';
-  x.style.marginLeft='8px'; x.style.color='var(--ink-soft)'; x.style.borderColor='var(--ink-faint)';
-  x.addEventListener('click',()=>{ d.remove(); clearAll(); });
+  const x=document.createElement('button'); x.type='button'; x.className='pin-btn'; x.textContent='Projects';
+  x.style.marginLeft='8px';
+  x.addEventListener('click',()=>{ d.remove(); openProjectsModal(); });
   d.appendChild(x);
   $('notices').appendChild(d);
   setTimeout(()=>{ if(d.parentNode)d.remove(); },12000);
@@ -6067,12 +6240,9 @@ function buildPhotoSheets(){
   });
 
   /* pro & exports */
-  $('projBtn').addEventListener('click',async()=>{
-    if(!('indexedDB' in window)){notice('On-device projects aren’t available in this browser.',true);return;}
-    await renderProjList();
-    $('projModal').hidden=false;
-  });
-  $('projSave').addEventListener('click',saveDeviceProject);
+  $('projBtn').addEventListener('click',openProjectsModal);
+  $('projNewBtn').addEventListener('click',newProject);
+  $('projNew').addEventListener('click',newProject);
   $('projClose').addEventListener('click',()=>{ $('projModal').hidden=true; });
 
   $('rayBtn').addEventListener('click',()=>{
@@ -6430,7 +6600,7 @@ function buildPhotoSheets(){
 
   /* debug/testing hook (read-only view of state) */
   window._groundplot={ version:APP_VERSION, get photos(){return photos}, get map(){return map},
-    get figAnn(){return figAnn}, fig:fig,
+    get figAnn(){return figAnn}, fig:fig, get curProj(){return curProj},
     get track(){return track}, get trackShow(){return trackShow},
     cacheTiles:cacheTilesForCurrentView, tileUrlsForBounds:tileUrlsForBounds,
     cam:{get offset(){return camOffset}, get heading(){return camHeading},
