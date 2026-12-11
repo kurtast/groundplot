@@ -9,7 +9,9 @@
   "scripts": {
     "pretest": "node tests/get-libs.mjs",
     "test": "node tests/run-all.mjs",
-    "serve": "npx serve app"
+    "serve": "npx serve app",
+    "build": "sh scripts/build-site.sh",
+    "serve:site": "sh scripts/build-site.sh && npx serve dist"
   },
   "devDependencies": {
     "exifr": "^7.1.3",

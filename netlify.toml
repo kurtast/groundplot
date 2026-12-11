@@ -1,0 +1,11 @@
+# groundplot.ca on Netlify.
+# No bundler: the build just copies site/ and app/ into dist/ (see scripts/build-site.sh).
+[build]
+  command = "sh scripts/build-site.sh"
+  publish = "dist"
+
+# The service worker must always be revalidated so app updates reach phones.
+[[headers]]
+  for = "/app/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

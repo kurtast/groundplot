@@ -2,3 +2,5 @@ node_modules/
 tests/libs/
 package-lock.json
 .DS_Store
+dist/
+.netlify/

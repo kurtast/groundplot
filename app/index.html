@@ -1239,7 +1239,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v45'; /* bumped in lockstep with sw.js each release */
+const GP_BUILD='groundplot-v46'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1902,7 +1902,6 @@ function stationPopupHTML(p,peek){
       :'')
     +(p.desc?'<div class="d">'+esc(p.desc)+'</div>':'')
     +'<div class="m">'+(pos?coordText(pos):'not located')
-    +(p.bearing!=null?' · '+Math.round(p.bearing)+'° '+cardinal(p.bearing):'')
     +'<br>'+fmtTime(p.time)+'</div>'
     +(peek?'<div class="hint">click to edit</div>':'')
     +'</div>';

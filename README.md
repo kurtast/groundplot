@@ -27,6 +27,7 @@ Environmental field work (reclamation checks, Phase 1/2 ESAs, spill response, an
 - `app/sw.js` — service worker (offline shell + tile cache)
 - Runtime deps from CDN: [Leaflet](https://leafletjs.com) 1.9.4, [JSZip](https://stuk.github.io/jszip/) 3.10.1, [exifr](https://github.com/MikeKovarik/exifr) 7.1.3
 - All file formats (DOCX, Shapefile, KML, GeoJSON, project zips) are generated client-side
+- `site/` — the groundplot.ca pages around the app (landing page, guide, privacy, robots, sitemap)
 
 One file means anyone can read the whole app top to bottom, and deployment is "copy two files to any static host". We intend to keep it that way.
 
@@ -39,6 +40,12 @@ npx serve app        # then open http://localhost:3000
 # or
 python3 -m http.server -d app 8000
 ```
+
+## Deployment
+
+groundplot.ca is hosted on Netlify. `netlify.toml` runs `scripts/build-site.sh`, which copies `site/` to the root and `app/` to `/app/` in `dist/` (no bundler, no dependencies). To preview the whole site locally: `npm run serve:site`.
+
+When you ship an app change, bump `GP_BUILD` in `app/index.html` and `CACHE` in `app/sw.js` together so installed phones pick up the update. Guide changelog entries live in `site/guide.html`.
 
 ## Tests
 
