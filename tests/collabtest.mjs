@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 window.setImmediate=(fn,...a)=>setTimeout(fn,0,...a);
@@ -37,7 +38,7 @@ assert(blobA&&blobA.size>0,'tech A project packed');
 
 /* ============ tech B starts fresh ============ */
 window.clearAll(); await new Promise(r=>setTimeout(r,200));
-assert(window._sightline.photos.length===0,'cleared for tech B');
+assert(window._groundplot.photos.length===0,'cleared for tech B');
 window.addCapturedPhoto(blob,at(53.51,-113.49),45,new Date(2026,6,14,9,0,0));
 window.prompt=()=>'sample id';  /* same column, different case */
 document.getElementById('addColBtn').click();
@@ -48,7 +49,7 @@ window.renumberAndRender(); await new Promise(r=>setTimeout(r,200));
 const fileA=new window.File([blobA],'north-half.groundplot',{type:'application/zip'});
 await window.mergeProjectFile(fileA);
 await new Promise(r=>setTimeout(r,300));
-const ph=window._sightline.photos;
+const ph=window._groundplot.photos;
 assert(ph.length===3,'3 photos after merge (1 + 2)');
 assert(ph.some(p=>p.desc==='NW corner'),'descriptions came along');
 assert(new Set(ph.map(p=>p.station)).size===3,'stations renumbered uniquely');
@@ -60,12 +61,12 @@ assert(gj.features.some(f=>f.geometry.type==='MultiLineString'),'GeoJSON exports
 assert(window.kmlText().includes('<MultiGeometry>'),'KML wraps segments in MultiGeometry');
 /* column mapped by name, not duplicated */
 const colNames=[...document.querySelectorAll('#logHeadRow th, #logTable th')].map(t=>t.textContent);
-const dupCols=window._sightline.photos; /* check via source of truth below */
+const dupCols=window._groundplot.photos; /* check via source of truth below */
 assert(document.body.textContent.match(/Sample ID/gi)!==null,'custom column present');
 
 /* merging the same file again adds nothing */
 await window.mergeProjectFile(fileA); await new Promise(r=>setTimeout(r,300));
-assert(window._sightline.photos.length===3,'re-merging the same file skips duplicates');
+assert(window._groundplot.photos.length===3,'re-merging the same file skips duplicates');
 
 /* ============ share ============ */
 let shared=null;

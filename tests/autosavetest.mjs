@@ -22,7 +22,8 @@ async function boot(){
   const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{
     runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,
     virtualConsole:new VirtualConsole(),
-    beforeParse(w){ w.indexedDB=sharedIDB; w.IDBKeyRange=IDBKeyRange; }
+    beforeParse(w){ w.indexedDB=sharedIDB; w.IDBKeyRange=IDBKeyRange;
+      /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }
   });
   const w=dom.window;
   w.URL.createObjectURL=()=>'blob:f'; w.URL.revokeObjectURL=()=>{};
@@ -50,8 +51,8 @@ s1.dom.window.close();
 /* ===== launch 2: everything must simply be there ===== */
 let s2=await boot();
 await new Promise(r=>setTimeout(r,800));     /* auto-restore runs at boot */
-assert(s2.w._sightline.photos.length===1,'accidental exit costs nothing — photo is back without clicking anything');
-assert(s2.w._sightline.photos[0].desc==='flare stack, facing east','the last-second edit survived (flushed on hide)');
+assert(s2.w._groundplot.photos.length===1,'accidental exit costs nothing — photo is back without clicking anything');
+assert(s2.w._groundplot.photos[0].desc==='flare stack, facing east','the last-second edit survived (flushed on hide)');
 const n2=[...s2.d.querySelectorAll('#notices .notice')].map(x=>x.textContent).join(' ');
 assert(/Restored your last session/.test(n2),'a notice says what happened');
 assert(/Start fresh/.test(n2),'with a Start fresh way out');
@@ -67,14 +68,14 @@ s3.dom.window.close();
 /* ===== launch 4: still there after the race ===== */
 let s4=await boot();
 await new Promise(r=>setTimeout(r,800));
-assert(s4.w._sightline.photos.length===1,'session survives repeated relaunches');
+assert(s4.w._groundplot.photos.length===1,'session survives repeated relaunches');
 
 /* explicit Clear all DOES stick across a relaunch */
 s4.w.clearAll(); await new Promise(r=>setTimeout(r,600));
 s4.dom.window.close();
 let s5=await boot();
 await new Promise(r=>setTimeout(r,800));
-assert(s5.w._sightline.photos.length===0,'Clear all is the one thing that truly wipes — and it sticks');
+assert(s5.w._groundplot.photos.length===0,'Clear all is the one thing that truly wipes — and it sticks');
 const n5=[...s5.d.querySelectorAll('#notices .notice')].map(x=>x.textContent).join(' ');
 assert(!/Restored/.test(n5),'no ghost restore after an intentional clear');
 s5.dom.window.close();

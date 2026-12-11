@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 window.setImmediate=(fn,...a)=>setTimeout(fn,0,...a);
@@ -83,7 +84,7 @@ assert(lensRow.childElementCount===0,'basic device: no lens buttons, no error');
 window.closeCapture();
 
 /* ---------- 3. tap (micro-drag) opens the popup ---------- */
-const sl=window._sightline, map=sl.map;
+const sl=window._groundplot, map=sl.map;
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 const a=window.addCapturedPhoto(blob,at(53.5,-113.5),90,new Date(2026,6,12,9,0,0));

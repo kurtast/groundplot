@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
@@ -26,7 +27,7 @@ window.renumberAndRender(); await new Promise(r=>setTimeout(r,250));
 
 /* ---- create a label through the editor ---- */
 window.openTxtEditor(null,v=>{
-  window._sightline.figAnn.push({mode:'map',type:'text',color:'#F25C05',
+  window._groundplot.figAnn.push({mode:'map',type:'text',color:'#F25C05',
     a:{lat:53.5,lng:-113.5},text:v.text,size:v.size,w:v.w});
 });
 assert(document.getElementById('txtModal').hidden===false,'editor opens');
@@ -38,7 +39,7 @@ assert(document.getElementById('txtSizeVal').textContent==='24 px','size readout
 document.getElementById('txtOK').click();
 await new Promise(r=>setTimeout(r,50));
 assert(document.getElementById('txtModal').hidden===true,'editor closes on OK');
-const s=window._sightline.figAnn[0];
+const s=window._groundplot.figAnn[0];
 assert(s.text.includes('\n'),'multi-line text kept (Enter = new line)');
 assert(s.size===24&&s.w===400,'size and wrap width stored (24px, Wide)');
 

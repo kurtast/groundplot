@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
@@ -22,7 +23,7 @@ const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 window.addCapturedPhoto(blob,at(53.5,-113.5),90,new Date());
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,250));
-const map=window._sightline.map;
+const map=window._groundplot.map;
 
 /* ---- measure labels sit on the line ---- */
 window.measToggle();
@@ -53,23 +54,23 @@ assert(document.querySelectorAll('.meas-lbl').length===0,'finish measuring clear
 /* ---- Delete key removes the selected diagram shape ---- */
 window.figOpen();
 await new Promise(r=>setTimeout(r,200));
-window._sightline.figAnn.push({type:'circle',lat:53.5,lng:-113.5,r:40,color:'#F25C05'});
+window._groundplot.figAnn.push({type:'circle',lat:53.5,lng:-113.5,r:40,color:'#F25C05'});
 window.renderFigAnn?window.renderFigAnn():null;
 await new Promise(r=>setTimeout(r,100));
-window._sightline.fig.sel=0; document.getElementById('figDel').disabled=false;
-const n0=window._sightline.figAnn.length;
+window._groundplot.fig.sel=0; document.getElementById('figDel').disabled=false;
+const n0=window._groundplot.figAnn.length;
 document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Delete',bubbles:true}));
 await new Promise(r=>setTimeout(r,50));
-assert(window._sightline.figAnn.length===n0-1,'Delete key removes the selected shape');
-assert(window._sightline.fig.sel===-1,'selection cleared after delete');
+assert(window._groundplot.figAnn.length===n0-1,'Delete key removes the selected shape');
+assert(window._groundplot.fig.sel===-1,'selection cleared after delete');
 
 /* typing in an input must NOT delete shapes */
-window._sightline.figAnn.push({type:'circle',lat:53.5,lng:-113.5,r:40,color:'#F25C05'});
-window._sightline.fig.sel=0;
+window._groundplot.figAnn.push({type:'circle',lat:53.5,lng:-113.5,r:40,color:'#F25C05'});
+window._groundplot.fig.sel=0;
 const inp=document.createElement('input'); document.body.appendChild(inp); inp.focus();
 inp.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Backspace',bubbles:true}));
 await new Promise(r=>setTimeout(r,50));
-assert(window._sightline.figAnn.length===1,'Backspace inside a text field leaves shapes alone');
+assert(window._groundplot.figAnn.length===1,'Backspace inside a text field leaves shapes alone');
 inp.remove();
 
 server.close();

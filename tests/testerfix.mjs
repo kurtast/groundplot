@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];
  if(fs.existsSync(f)){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(f));}
  res.statusCode=404;res.end();});
 await new Promise(r=>server.listen(0,r));
-const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
+const dom=await JSDOM.fromURL(`http://127.0.0.1:${server.address().port}/`,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),
+  beforeParse(w){ /* jsdom lacks createSVGRect, so Leaflet finds no vector renderer */ w.SVGSVGElement.prototype.createSVGRect=function(){return {x:0,y:0,width:0,height:0};}; }});
 const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 window.setImmediate=(fn,...a)=>setTimeout(fn,0,...a);
@@ -22,8 +23,8 @@ let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} els
 const css=document.querySelector('style').textContent;
 
 /* ---- Chris's bug: markup-only project must save ---- */
-window._sightline.figAnn.push({type:'circle',mode:'map',lat:54.1,lng:-116.9,r:60,color:'#F25C05'});
-window._sightline.figAnn.push({type:'text',mode:'map',lat:54.101,lng:-116.9,text:'proposed staging area',color:'#F25C05'});
+window._groundplot.figAnn.push({type:'circle',mode:'map',lat:54.1,lng:-116.9,r:60,color:'#F25C05'});
+window._groundplot.figAnn.push({type:'text',mode:'map',lat:54.101,lng:-116.9,text:'proposed staging area',color:'#F25C05'});
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,250));
 
 assert(document.getElementById('printBtn').disabled===false,'print enabled with markup only (no photos)');
@@ -37,11 +38,11 @@ assert(saved&&saved.endsWith('.groundplot'),'markup-only project saves to a file
 const blob=await window.buildProjectBlob();
 await window.openProjectFile(new window.File([blob],'markup.groundplot',{type:'application/zip'}));
 await new Promise(r=>setTimeout(r,400));
-assert(window._sightline.figAnn.length===2,'markup-only project reopens with its shapes');
+assert(window._groundplot.figAnn.length===2,'markup-only project reopens with its shapes');
 
 /* empty app: buttons stay off, save politely refuses */
 window.clearAll(); await new Promise(r=>setTimeout(r,200));
-assert(window._sightline.figAnn.length===0,'clear works on markup-only project');
+assert(window._groundplot.figAnn.length===0,'clear works on markup-only project');
 assert(document.getElementById('printBtn').disabled===true,'print disabled again when truly empty');
 saved=null;
 await window.saveProject();
