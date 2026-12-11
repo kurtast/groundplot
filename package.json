@@ -1,6 +1,6 @@
 {
   "name": "groundplot",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Photo location plans, straight from the field — client-side PWA for environmental field documentation",
   "type": "module",
   "license": "AGPL-3.0-only",
