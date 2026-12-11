@@ -389,6 +389,13 @@ tr.no-rep .fname{text-decoration:line-through}
 .gp-move{float:right;font-family:var(--head);font-weight:600;font-size:11px;padding:3px 8px;background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer;margin-left:8px}
 .gp-move:active{background:var(--orange);color:#fff}
 .sp-btns{display:flex;gap:6px;margin-top:7px}
+.gmap-link{display:block;margin-top:7px;font-family:var(--mono);font-size:11.5px;color:#1E6FD9;text-align:center}
+.coord-go{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  text-decoration:underline dotted var(--ink-faint);text-underline-offset:3px}
+.coord-go::before{content:"\1F4CD ";font-size:.9em}
+@media print{ .coord-go{text-decoration:none} .coord-go::before{content:none} }
+.gp-pulse{animation:gpPulse 1.2s ease-out 2}
+@keyframes gpPulse{0%{stroke-opacity:1;stroke-width:6}100%{stroke-opacity:0;stroke-width:1}}
 .sp-btns button{flex:1;font-family:var(--head);font-weight:600;font-size:12px;padding:6px 0;
   background:#fff;border:1px solid var(--ink);border-radius:3px;cursor:pointer}
 .sp-btns button:active{background:var(--orange);color:#fff}
@@ -2167,6 +2174,11 @@ function stationCardEl(p){
   rb.addEventListener('click',()=>retakePhoto(p));
   bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb);
   pod.appendChild(bar);
+  if(!isPlanMode()&&p.lat!=null&&p.lng!=null){
+    const g=document.createElement('a'); g.className='gmap-link'; g.target='_blank'; g.rel='noopener noreferrer';
+    g.href=gmapsURL(p.lat,p.lng); g.textContent='Open in Google Maps ↗';
+    pod.appendChild(g);
+  }
   return el;
 }
 function stationPopupHTML(p,peek){
@@ -2817,7 +2829,11 @@ function paintCoordCell(p,td,tr){
   const pos=getPos(p);
   if(pos){
     const inPlan=isPlanMode();
-    td.appendChild(document.createTextNode(coordText(pos)));
+    const go=document.createElement('button'); go.type='button'; go.className='coord-go';
+    go.title='Show where this photo was taken'; go.setAttribute('aria-label','Show station '+p.station+' on the map');
+    go.textContent=coordText(pos);
+    go.addEventListener('click',()=>showOnMap(p));
+    td.appendChild(go);
     if(inPlan||p.coordSource==='set'){
       const t=document.createElement('span'); t.className='set-tag'; t.textContent='set';
       td.appendChild(t);
@@ -2836,6 +2852,32 @@ function paintCoordCell(p,td,tr){
     const disc=row.querySelector('.stn-num');
     if(disc)disc.classList.toggle('nogps',getPos(p)==null);
   }
+}
+/* tap a photo's location: the map comes into view, flies to the spot, drops a
+   pulse on the pin and opens its card, like a pin in a maps app */
+function showOnMap(p){
+  const pos=getPos(p);
+  if(!map||!pos){ notice('Station '+p.station+' has no location yet. Tap Place pin to put it on the map.'); return; }
+  const m=$('map');
+  if(m&&m.scrollIntoView)m.scrollIntoView({behavior:'smooth',block:'center'});
+  map.closePopup();
+  const ll=L.latLng(pos.lat,pos.lng);
+  const z=isPlanMode()?Math.max(map.getZoom(),0):Math.max(map.getZoom(),18);
+  let done=false;
+  const land=()=>{
+    if(done)return; done=true;
+    const ring=L.circleMarker(ll,{radius:24,className:'gp-pulse no-print',color:'#F25C05',weight:3,fill:false,interactive:false}).addTo(map);
+    setTimeout(()=>{ if(map&&map.hasLayer(ring))map.removeLayer(ring); },2400);
+    if(p.marker)p.marker.fire('click');   /* same card as tapping the pin */
+    else L.popup({maxWidth:260}).setLatLng(ll).setContent(stationCardEl(p)).openOn(map);
+  };
+  if(map.getCenter().distanceTo(ll)<1&&map.getZoom()===z)land();
+  else{ map.once('moveend',land); map.flyTo(ll,z,{duration:0.8}); setTimeout(land,1600); }
+}
+/* the same spot in Google Maps (opens the Maps app on a phone). Only on a tap:
+   GroundPlot itself never sends locations anywhere. */
+function gmapsURL(lat,lng){
+  return 'https://www.google.com/maps/search/?api=1&query='+Number(lat).toFixed(6)+','+Number(lng).toFixed(6);
 }
 function updateCoordCell(p){
   const tr=document.querySelector('tr[data-pid="'+p.id+'"]');
