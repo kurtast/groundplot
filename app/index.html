@@ -560,9 +560,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 #lbHint{font-family:var(--mono);font-size:11px;color:#8A979F;text-align:center;padding:0 10px 12px}
 
 /* ---------- pro modal ---------- */
-#proModal,#repModal,#projModal,#offModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#proModal,#repModal,#projModal,#offModal,#jobModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #sendModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-#proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden]{display:none}
+#proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden],#jobModal[hidden]{display:none}
+#jobModal .pro-card{max-height:92vh;overflow-y:auto}
 #sendModal[hidden]{display:none}
 #projList{max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
 .proj-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 4px;border-bottom:1px solid var(--line)}
@@ -574,6 +575,22 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .proj-acts{display:flex;gap:6px;flex-wrap:wrap}
 .proj-acts .proj-del{color:var(--ink-soft);border-color:var(--ink-faint)}
 .proj-empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+#tbJob{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--ink);border-top:none;font-size:13px}
+#tbJob .cell{border-right:1px solid var(--ink);padding:6px 10px 7px;min-width:0}
+#tbJob .cell:last-child{border-right:none}
+#tbJob .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-bottom:2px}
+#tbJob input{border:none;border-bottom:1px dotted var(--ink-faint);background:transparent;width:100%;font-family:var(--mono);font-size:16px;color:var(--ink);padding:1px 0;border-radius:0}
+#tbJob input:focus{outline:none;border-bottom:1.5px solid var(--orange)}
+@media (max-width:760px){ #tbJob{grid-template-columns:1fr} #tbJob .cell{border-right:none;border-bottom:1px solid var(--ink)} #tbJob .cell:last-child{border-bottom:none} }
+@media print{ #tbJob.tbj-empty{display:none !important} }
+.gp-target{background:none;border:0}
+.gp-target span{position:absolute;inset:5px;border:2px dashed #26323B;border-radius:50%;background:rgba(255,255,255,.75);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:12px;color:#26323B}
+.gp-target .tg-arrow{position:absolute;inset:-3px;width:40px;height:40px}
+.tg-pop{font-family:var(--sans);font-size:13px;min-width:170px}
+.tg-pop img{display:block;width:100%;max-height:140px;object-fit:cover;margin:6px 0;border:1px solid var(--line)}
+.tg-meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+.tg-desc{margin-top:4px}
 #sendName{font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--ink-soft)}
 #repModal .pro-card{max-height:92vh;overflow-y:auto}
 .pro-card{background:var(--white);border:2px solid var(--ink);max-width:440px;width:100%;padding:18px}
@@ -791,6 +808,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <div class="menu">
         <button id="projBtn" class="btn" type="button">Projects…</button>
         <button id="projNewBtn" class="btn" type="button">New project</button>
+        <button id="jobBtn" class="btn" type="button">Job details…</button>
         <button id="saveBtn" class="btn" type="button">Save project file</button>
         <button id="openBtn" class="btn" type="button">Open project file</button>
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
@@ -934,6 +952,14 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <div class="cell"><span class="lbl">Date</span>
           <input id="tbDate" type="text" autocomplete="off"></div>
       </div>
+      <div id="tbJob" class="tbj-empty">
+        <div class="cell"><span class="lbl">Client</span>
+          <input id="tbClient" type="text" placeholder="—" autocomplete="off"></div>
+        <div class="cell"><span class="lbl">Location (LSD / address)</span>
+          <input id="tbLoc" type="text" placeholder="—" autocomplete="off"></div>
+        <div class="cell"><span class="lbl">Consultant</span>
+          <input id="tbCons" type="text" placeholder="—" autocomplete="off"></div>
+      </div>
 
       <p id="caption"><b>Figure 1.</b> Photo location plan. No stations loaded yet.</p>
     </div>
@@ -978,7 +1004,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.4.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.5.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1130,6 +1156,31 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   </div>
 </div>
 
+<!-- job details modal -->
+<div id="jobModal" class="no-print" hidden>
+  <div class="pro-card">
+    <h3 id="jobTitle">JOB DETAILS</h3>
+    <p id="jobIntro"></p>
+    <div class="fld">Job no. / project name</div>
+    <input id="jdName" type="text" placeholder="e.g. 25-00044 Smith 4-12" autocomplete="off">
+    <div class="fld">Client</div>
+    <input id="jdClient" type="text" autocomplete="off">
+    <div class="fld">Location (LSD or site address)</div>
+    <input id="jdLoc" type="text" placeholder="e.g. 04-12-052-24 W4M" autocomplete="off">
+    <div class="fld">Consultant</div>
+    <input id="jdCons" type="text" autocomplete="off">
+    <div class="fld">Drawn by</div>
+    <input id="jdDrawn" type="text" autocomplete="off">
+    <div class="fld">Visit date</div>
+    <input id="jdDate" type="date">
+    <div class="pro-row">
+      <button id="jobGo" class="btn primary" type="button">Save</button>
+      <span class="spacer"></span>
+      <button id="jobCancel" class="btn" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- offline maps modal -->
 <div id="offModal" class="no-print" hidden>
   <div class="pro-card">
@@ -1271,8 +1322,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.4.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v50'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.5.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v51'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1456,6 +1507,7 @@ function buildMap(){
   measReset();
   locReset();
   markerLayer=L.layerGroup().addTo(map);
+  targetLayer=null;
   map.on('click',onMapClick);
   figSetup();
   refreshClustersAndMarkers();
@@ -1706,6 +1758,7 @@ function refreshClustersAndMarkers(){
     if(p.marker){markerLayer.removeLayer(p.marker);p.marker=null;}
     addMarker(p);
   });
+  renderTargets();
   updateTrackLine();
   updateRays();
   updateCrowding();
@@ -1905,7 +1958,8 @@ function refreshMarkerGraphic(p){
 }
 function fitToStations(){
   if(!map)return;
-  const pts=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
+  let pts=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
+  if(!pts.length)pts=targets.map(targetPos).filter(Boolean).map(q=>[q.lat,q.lng]);
   if(!pts.length){
     if(isPlanMode())map.fitBounds([[0,0],[planImage.h,planImage.w]]);
     return;
@@ -2404,6 +2458,7 @@ document.addEventListener('keydown',e=>{
   const pm=document.getElementById('proModal'); if(pm)pm.hidden=true;
   const om=document.getElementById('offModal'); if(om)om.hidden=true;
   const pj=document.getElementById('projModal'); if(pj)pj.hidden=true;
+  const jm=document.getElementById('jobModal'); if(jm)jm.hidden=true;
   const rm=document.getElementById('repModal'); if(rm)rm.hidden=true;
 } });
 
@@ -2794,11 +2849,12 @@ function setAllInReport(v){
   updateReportCount(); scheduleAutosave();
 }
 function updateSummary(){
-  const n=photos.length;
-  if(!n){ $('summary').textContent='no photos loaded'; return; }
+  const n=photos.length, left=targetsLeft().length;
+  const tl=left?left+' last-visit station'+(left===1?'':'s')+' to shoot':'';
+  if(!n){ $('summary').textContent=tl||'no photos loaded'; return; }
   const loc=photos.filter(p=>getPos(p)!=null).length;
   const brg=photos.filter(p=>p.bearing!=null).length;
-  $('summary').textContent=loc+'/'+n+' located · '+brg+' with bearing';
+  $('summary').textContent=loc+'/'+n+' located · '+brg+' with bearing'+(tl?' · '+tl:'');
 }
 function updateCaption(){
   const proj=$('tbProject').value.trim();
@@ -3101,12 +3157,12 @@ function applyRetakeUI(){
     g.hidden=true; g.removeAttribute('src'); a.hidden=true; gb.hidden=true; return;
   }
   camGhostOp=0.4;
-  if(!retakeTarget.heic){
+  if(!retakeTarget.heic&&retakeTarget.url){
     g.src=retakeTarget.url; g.style.opacity=camGhostOp; g.hidden=false;
     gb.hidden=false; gb.textContent='ghost 40%';
   }else{
     g.hidden=true; gb.hidden=true;
-    notice('HEIC photo — no ghost preview, but the distance / bearing guide still works.');
+    if(retakeTarget.heic)notice('HEIC photo — no ghost preview, but the distance / bearing guide still works.');
   }
   a.hidden=false;
   updateCamChips();
@@ -3115,7 +3171,7 @@ function cycleGhost(){
   const g=$('camGhost'), gb=$('camGhostBtn');
   camGhostOp=camGhostOp===0.4?0.15:(camGhostOp===0.15?0:0.4);
   g.style.opacity=camGhostOp;
-  g.hidden=camGhostOp===0||!retakeTarget||retakeTarget.heic;
+  g.hidden=camGhostOp===0||!retakeTarget||retakeTarget.heic||!retakeTarget.url;
   gb.textContent=camGhostOp===0?'ghost off':'ghost '+Math.round(camGhostOp*100)+'%';
 }
 function updateAimChip(){
@@ -3308,6 +3364,11 @@ async function shootStation(){
   if(retakeTarget){
     p.repeatOf=retakeTarget.name;
     if(!p.desc)p.desc=retakeTarget.desc||'';
+    if(retakeTarget.isTarget){
+      const t=targets.find(x=>x.tid===retakeTarget.tid);
+      if(t){ t.done=p.name; renderTargets(); updateSummary(); }
+      scheduleAutosave();
+    }
   }
   camLastP=p; const cm=$('camMic'); if(cm)cm.hidden=false;
   const f=$('camFlash'); f.style.opacity='0.9'; setTimeout(()=>{f.style.opacity='0';},120);
@@ -3329,6 +3390,7 @@ function clearAll(){
   manualOrder=false;
   figAnn=[]; if(fig.layer)fig.layer.clearLayers();
   track=[]; trackShow=true; updateTrackLine();
+  targets=[]; if(targetLayer)targetLayer.clearLayers();
   figHistReset();
   if(markerLayer)markerLayer.clearLayers();
   renumberAndRender();
@@ -3399,6 +3461,7 @@ function projectJSON(){
     planActive:isPlanMode(),
     figAnn:figAnn,
     figDims:figDims,
+    targets:targets,
     plan:planImage?{name:planImage.name||'plan.png', w:planImage.w, h:planImage.h,
                     mPerUnit:planImage.mPerUnit||null}:null,
     track:track.map(q=>q.brk?{brk:true}:{lat:q.lat,lng:q.lng,t:q.t||null}),
@@ -3574,12 +3637,13 @@ async function loadProjectData(data,getPhotoBlob,getPlanBlob){
   }
   figAnn=Array.isArray(data.figAnn)?data.figAnn.map(sanitizeShape).filter(Boolean):[];
   figDims=!!data.figDims;
+  targets=sanitizeTargets(data.targets);
   const dbtn=$('figDimsBtn');
   if(dbtn){dbtn.textContent='Dims: '+(figDims?'on':'off');dbtn.classList.toggle('on',figDims);}
   figHistReset();
   manualOrder=!!data.manualOrder;
   reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p',accent:'#F25C05',font:'sans'},data.report||{});
-  applyRepTheme();
+  applyRepTheme(); syncJobFields();
   customCols=Array.isArray(data.customCols)?data.customCols:[];
   colUid=customCols.reduce((m,c)=>Math.max(m,parseInt(String(c.id).slice(1),10)||0),0);
   planActive=!!(data.planActive&&planImage);
@@ -3710,7 +3774,7 @@ function autosaveNow(){
     try{
       await idbPut('pm:'+id,meta);
       if(withFiles){ await idbPut('pf:'+id,files); await idbPut('pp:'+id,plan); }
-      await projIndexPut({id,name:projDisplayName(),savedAt:Date.now(),count:photos.length});
+      await projIndexPut({id,name:projDisplayName(),client:reportCfg.client||'',savedAt:Date.now(),count:photos.length});
       await idbSet('curProj',id);
     }catch(err){
       if(withFiles)autoFilesDirty=true;
@@ -3737,19 +3801,197 @@ async function resetWorkspace(name){
   const t=new Date(); $('tbDate').value=t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate());
   updateCaption();
 }
-async function newProject(){
+function newProject(){ return openJobForm('new'); }
+/* ---------- job details: one form fills the title block and the report ---------- */
+const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate());};
+function lsGet(k){ try{return localStorage.getItem(k)||'';}catch(_){return '';} }
+function lsSet(k,v){ try{localStorage.setItem(k,v);}catch(_){} }
+function syncJobFields(){
+  const c=$('tbClient'), l=$('tbLoc'), k=$('tbCons'); if(!c)return;
+  c.value=reportCfg.client||''; l.value=reportCfg.lsd||''; k.value=reportCfg.consultant||'';
+  $('tbJob').classList.toggle('tbj-empty',!(c.value||l.value||k.value));
+}
+function jobFromLive(){
+  return {name:$('tbProject').value.trim()||curName||'', client:reportCfg.client||'', loc:reportCfg.lsd||'',
+    cons:reportCfg.consultant||'', drawn:$('tbDrawn').value.trim(), date:$('tbDate').value.trim()};
+}
+function jobFromMeta(meta,ent){
+  const m=(meta&&meta.meta)||{}, r=(meta&&meta.report)||{};
+  return {name:String(m.project||'').trim()||(ent&&ent.name)||'', client:r.client||'', loc:r.lsd||'',
+    cons:r.consultant||'', drawn:m.drawn||'', date:m.date||''};
+}
+function applyJobToLive(d){
+  $('tbProject').value=d.name; if(d.name)curName=d.name;
+  reportCfg.client=d.client; reportCfg.lsd=d.loc; reportCfg.consultant=d.cons;
+  $('tbDrawn').value=d.drawn; $('tbDate').value=d.date;
+  syncJobFields(); updateCaption();
+}
+function applyJobToMeta(meta,d){
+  meta.meta=meta.meta||{};
+  meta.meta.project=d.name; meta.meta.drawn=d.drawn; meta.meta.date=d.date;
+  meta.report=Object.assign({},meta.report||{},{client:d.client,lsd:d.loc,consultant:d.cons});
+  return meta;
+}
+let jobForm=null;   /* {mode:'new'|'edit'|'repeat', id} */
+async function openJobForm(mode,id){
   if(!('indexedDB' in window)){notice('Projects need on-device storage, which this browser does not allow.',true);return;}
-  const name=prompt('Name the new project (site, LSD or job number):','');
-  if(name==null)return;
+  let d;
+  if(mode==='new'){
+    d={name:'',client:'',loc:'',cons:lsGet('gp_lastCons'),drawn:lsGet('gp_lastDrawn'),date:todayStr()};
+  }else if(mode==='edit'&&(!id||id===curProj)){
+    id=curProj; d=jobFromLive();
+  }else{
+    const ent=(await projIndex()).find(x=>x.id===id);
+    const meta=await idbGet('pm:'+id);
+    if(!meta){notice('That project could not be loaded.',true);return;}
+    d=jobFromMeta(meta,ent);
+    if(mode==='repeat'){ d.date=todayStr(); d.drawn=lsGet('gp_lastDrawn')||d.drawn; }
+  }
+  jobForm={mode,id};
+  $('jobTitle').textContent=mode==='new'?'NEW PROJECT':mode==='repeat'?'REPEAT VISIT':'JOB DETAILS';
+  $('jobIntro').textContent=mode==='repeat'
+    ?'Starts a new project with last visit’s station locations, facing and notes on the map (no photos). Tap a station on site and choose Shoot here.'
+    :'These fill the title block on the figure and the report.';
+  $('jobGo').textContent=mode==='new'?'Start project':mode==='repeat'?'Start repeat visit':'Save';
+  $('jdName').value=d.name; $('jdClient').value=d.client; $('jdLoc').value=d.loc;
+  $('jdCons').value=d.cons; $('jdDrawn').value=d.drawn; $('jdDate').value=d.date;
+  $('projModal').hidden=true;
+  $('jobModal').hidden=false;
+}
+function readJobForm(){
+  return {name:$('jdName').value.trim(), client:$('jdClient').value.trim(), loc:$('jdLoc').value.trim(),
+    cons:$('jdCons').value.trim(), drawn:$('jdDrawn').value.trim(), date:$('jdDate').value.trim()||todayStr()};
+}
+async function submitJobForm(){
+  if(!jobForm)return;
+  const d=readJobForm(), f=jobForm; jobForm=null;
+  $('jobModal').hidden=true;
+  if(d.drawn)lsSet('gp_lastDrawn',d.drawn);
+  if(d.cons)lsSet('gp_lastCons',d.cons);
+  if(f.mode==='new')return startNewProject(d);
+  if(f.mode==='repeat')return startRepeatVisit(f.id,d);
+  if(f.id===curProj){
+    applyJobToLive(d); scheduleAutosave(); await flushAutosave();
+    notice('Job details saved.');
+  }else{
+    await projSerial(async()=>{
+      const meta=await idbGet('pm:'+f.id); if(!meta)return;
+      await idbPut('pm:'+f.id,applyJobToMeta(meta,d));
+      await projIndexPut({id:f.id,name:d.name||'Untitled site',client:d.client});
+    });
+    await openProjectsModal();
+  }
+}
+async function startNewProject(d){
   await flushAutosave();
   curLoaded=false;
-  await resetWorkspace(name.trim());
+  await resetWorkspace(d.name);
+  applyJobToLive(d);
   if(autoT){clearTimeout(autoT);autoT=null;}
-  curProj=newProjId(); curName=name.trim()||'Untitled site'; curLoaded=true; autoFilesDirty=true;
+  curProj=newProjId(); curName=d.name||'Untitled site'; curLoaded=true; autoFilesDirty=true;
   await autosaveNow();
-  $('projModal').hidden=true;
   notice('New project “'+projDisplayName()+'” started. Your other projects are under Project › Projects.');
 }
+
+/* ---------- repeat visit: last visit's stations, no photos ----------
+   Each station becomes a target on the map (dashed ring, original number and
+   facing). "Shoot here" opens the camera with the distance / facing guide and a
+   small ghost of last visit's shot; the new photo is tagged as its repeat. */
+let targets=[];   /* {tid, stn, name, lat, lng, planLat, planLng, bearing, desc, thumb, done} */
+let targetLayer=null;
+function sanitizeTargets(a){
+  if(!Array.isArray(a))return [];
+  const num=v=>(v!=null&&isFinite(v))?Number(v):null;
+  return a.filter(t=>t&&typeof t==='object').slice(0,2000).map((t,i)=>({
+    tid:String(t.tid||('t'+i)).slice(0,40), stn:parseInt(t.stn,10)||i+1,
+    name:String(t.name||'').slice(0,300),
+    lat:num(t.lat), lng:num(t.lng), planLat:num(t.planLat), planLng:num(t.planLng),
+    bearing:num(t.bearing), desc:String(t.desc||'').slice(0,2000),
+    thumb:(typeof t.thumb==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(t.thumb)&&t.thumb.length<400000)?t.thumb:null,
+    done:t.done?String(t.done).slice(0,300):null}));
+}
+function targetPos(t){
+  return isPlanMode()?(t.planLat!=null?{lat:t.planLat,lng:t.planLng}:null)
+                     :(t.lat!=null?{lat:t.lat,lng:t.lng}:null);
+}
+const targetsLeft=()=>targets.filter(t=>!t.done);
+function renderTargets(){
+  if(!map||!window.L)return;
+  if(!targetLayer||!map.hasLayer(targetLayer))targetLayer=L.layerGroup().addTo(map);
+  targetLayer.clearLayers();
+  targetsLeft().forEach(t=>{
+    const pos=targetPos(t); if(!pos)return;
+    const arrow=t.bearing!=null
+      ?'<svg class="tg-arrow" viewBox="0 0 40 40" style="transform:rotate('+Math.round(t.bearing)+'deg)"><path d="M20 1 L25 10 L15 10 Z" fill="#26323B"/></svg>':'';
+    const icon=L.divIcon({className:'gp-target no-print',iconSize:[34,34],iconAnchor:[17,17],
+      html:arrow+'<span>'+t.stn+'</span>'});
+    const m=L.marker([pos.lat,pos.lng],{icon,keyboard:false,zIndexOffset:-500});
+    const box=document.createElement('div'); box.className='tg-pop';
+    const h=document.createElement('b'); h.textContent='Last visit · station '+t.stn; box.appendChild(h);
+    if(t.thumb){ const im=document.createElement('img'); im.src=t.thumb; im.alt=''; box.appendChild(im); }
+    const mt=document.createElement('div'); mt.className='tg-meta';
+    mt.textContent=(t.bearing!=null?'Facing '+Math.round(t.bearing)+'° '+cardinal(t.bearing):'No facing recorded');
+    box.appendChild(mt);
+    if(t.desc){ const ds=document.createElement('div'); ds.className='tg-desc'; ds.textContent=t.desc; box.appendChild(ds); }
+    const row=document.createElement('div'); row.className='pro-row';
+    const go=document.createElement('button'); go.type='button'; go.className='pin-btn'; go.textContent='Shoot here';
+    go.addEventListener('click',()=>shootTarget(t.tid));
+    const sk=document.createElement('button'); sk.type='button'; sk.className='pin-btn proj-del'; sk.textContent='Skip';
+    sk.addEventListener('click',()=>{ t.done='skipped'; map.closePopup(); renderTargets(); updateSummary(); scheduleAutosave(); });
+    row.appendChild(go); row.appendChild(sk); box.appendChild(row);
+    m.bindPopup(box,{maxWidth:240});
+    m.addTo(targetLayer);
+  });
+}
+function shootTarget(tid){
+  const t=targets.find(x=>x.tid===tid); if(!t)return;
+  retakePhoto({isTarget:true, tid:t.tid, name:t.name, station:t.stn, lat:t.lat, lng:t.lng,
+    bearing:t.bearing, desc:t.desc, url:t.thumb, heic:false});
+}
+/* small ghost of last visit's shot; skipped quietly where the browser can't decode it */
+async function ghostThumb(blob){
+  try{
+    if(!blob||!window.createImageBitmap)return null;
+    const bm=await createImageBitmap(blob);
+    const s=Math.min(1,360/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s);
+    const g=c.getContext('2d'); if(!g)return null;
+    g.drawImage(bm,0,0,c.width,c.height); if(bm.close)bm.close();
+    const u=c.toDataURL('image/jpeg',0.6);
+    return /^data:image\/jpeg/.test(u)?u:null;
+  }catch(_){return null;}
+}
+async function startRepeatVisit(srcId,d){
+  if(srcId===curProj){ autoFilesDirty=true; scheduleAutosave(); }
+  await flushAutosave();
+  const src=await idbGet('pm:'+srcId);
+  if(!src){notice('That project could not be loaded.',true);return;}
+  const files=(await idbGet('pf:'+srcId))||[], plan=(await idbGet('pp:'+srcId))||null;
+  const sp=Array.isArray(src.photos)?src.photos:[];
+  const tg=[];
+  for(let i=0;i<sp.length;i++){
+    const p=sp[i];
+    if(p.lat==null&&p.planLat==null)continue;
+    tg.push({tid:'t'+(i+1), stn:i+1, name:p.name, lat:p.lat, lng:p.lng, planLat:p.planLat, planLng:p.planLng,
+      bearing:p.bearing, desc:p.desc||'', thumb:(p.heic||!files[i])?null:await ghostThumb(files[i].blob), done:null});
+  }
+  const data=applyJobToMeta({
+    version:2, app:'groundplot',
+    meta:{figure:(src.meta&&src.meta.figure)||'1'},
+    report:JSON.parse(JSON.stringify(src.report||{})),
+    customCols:Array.isArray(src.customCols)?src.customCols:[],
+    figAnn:Array.isArray(src.figAnn)?src.figAnn:[], figDims:!!src.figDims,
+    plan:(src.plan&&plan&&plan.blob)?Object.assign({},src.plan,{name:plan.name}):null,
+    planActive:!!src.planActive, track:[], photos:[], targets:tg}, d);
+  curLoaded=false;
+  await loadProjectData(data,async()=>null,async()=>(plan&&plan.blob)||null);
+  syncJobFields();
+  if(autoT){clearTimeout(autoT);autoT=null;}
+  curProj=newProjId(); curName=d.name||'Untitled site'; curLoaded=true; autoFilesDirty=true;
+  await autosaveNow();
+  notice('Repeat visit ready: '+tg.length+' station'+(tg.length===1?'':'s')+' from last visit are on the map as dashed circles. Tap one and choose Shoot here.');
+}
+
 async function openProject(id){
   if(id===curProj&&curLoaded){ $('projModal').hidden=true; return; }
   await flushAutosave();
@@ -3823,14 +4065,16 @@ async function renderProjList(){
     nm.textContent=(cur?projDisplayName():rec.name)||'Untitled site';
     const mt=document.createElement('div'); mt.className='proj-meta';
     const n=cur?photos.length:(rec.count||0);
-    mt.textContent=(cur?'Open now · ':'')+n+' photo'+(n===1?'':'s')+(rec.savedAt?' · saved '+fmtWhen(rec.savedAt):'');
+    const cl=cur?(reportCfg.client||''):(rec.client||'');
+    mt.textContent=(cur?'Open now · ':'')+(cl?cl+' · ':'')+n+' photo'+(n===1?'':'s')+(rec.savedAt?' · saved '+fmtWhen(rec.savedAt):'');
     info.appendChild(nm); info.appendChild(mt);
     info.addEventListener('click',()=>openProject(rec.id));
     const acts=document.createElement('div'); acts.className='proj-acts';
     const mk=(label,cls,fn)=>{const b=document.createElement('button'); b.type='button';
       b.className='pin-btn '+cls; b.textContent=label; b.addEventListener('click',fn); acts.appendChild(b);};
     if(!cur)mk('Open','proj-open',()=>openProject(rec.id));
-    mk('Rename','proj-ren',()=>renameProject(rec.id));
+    mk('Details','proj-ren',()=>openJobForm('edit',rec.id));
+    mk('Repeat visit','proj-rep',()=>openJobForm('repeat',rec.id));
     mk('Copy','proj-dup',()=>duplicateProject(rec.id));
     mk('Delete','proj-del',()=>{
       if(confirm('Delete “'+(rec.name||'Untitled site')+'” and its '+n+' photo'+(n===1?'':'s')+' from this phone? This can’t be undone. Save a project file first if you might need it again.'))
@@ -3847,7 +4091,7 @@ async function openProjectsModal(){
 }
 
 function hasContent(){
-  return photos.length>0||figAnn.length>0||track.length>1||!!planImage;
+  return photos.length>0||figAnn.length>0||track.length>1||!!planImage||targets.length>0;
 }
 let autoT=null, autoFilesDirty=false;
 async function tryRestoreAutosave(){
@@ -4976,8 +5220,11 @@ function tplSaveCurrent(){
 function tplApplySelected(){
   const name=$('tplSel').value; if(!name){notice('Pick a template first.');return;}
   const t=getTemplates().find(x=>x.name===name); if(!t)return;
+  const keep={client:reportCfg.client||'',lsd:reportCfg.lsd||'',consultant:reportCfg.consultant||''};
   reportCfg=Object.assign({client:'',lsd:'',intro:'',cover:true,stamp:true,paper:'letter-p',accent:'#F25C05',font:'sans'},t.report||{});
-  applyRepTheme(); syncAccRow();
+  /* a template never wipes this job's own details */
+  ['client','lsd','consultant'].forEach(k=>{ if(keep[k]||!reportCfg[k])reportCfg[k]=keep[k]; });
+  applyRepTheme(); syncAccRow(); syncJobFields();
   $('repClient').value=reportCfg.client||''; $('repLsd').value=reportCfg.lsd||'';
   $('repIntro').value=reportCfg.intro||''; $('repCover').checked=reportCfg.cover!==false;
   $('repStamp').checked=reportCfg.stamp!==false; $('repPaper').value=reportCfg.paper||'letter-p';
@@ -6243,6 +6490,13 @@ function buildPhotoSheets(){
   $('projBtn').addEventListener('click',openProjectsModal);
   $('projNewBtn').addEventListener('click',newProject);
   $('projNew').addEventListener('click',newProject);
+  $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
+  $('jobGo').addEventListener('click',submitJobForm);
+  $('jobCancel').addEventListener('click',()=>{ jobForm=null; $('jobModal').hidden=true; });
+  [['tbClient','client'],['tbLoc','lsd'],['tbCons','consultant']].forEach(([id,k])=>{
+    $(id).addEventListener('input',()=>{ reportCfg[k]=$(id).value; scheduleAutosave(); });
+    $(id).addEventListener('change',syncJobFields);
+  });
   $('projClose').addEventListener('click',()=>{ $('projModal').hidden=true; });
 
   $('rayBtn').addEventListener('click',()=>{
@@ -6313,11 +6567,12 @@ function buildPhotoSheets(){
   $('tplDel').addEventListener('click',tplDeleteSelected);
   $('repDone').addEventListener('click',()=>{
     const accSel=document.querySelector('#accRow .acc-sw.on');
-    reportCfg={client:$('repClient').value.trim(), lsd:$('repLsd').value.trim(),
+    reportCfg=Object.assign({},reportCfg,{client:$('repClient').value.trim(), lsd:$('repLsd').value.trim(),
       intro:$('repIntro').value.trim(), cover:$('repCover').checked,
       stamp:$('repStamp').checked, paper:$('repPaper').value,
       accent:(accSel?accSel.dataset.acc:reportCfg.accent)||'#F25C05',
-      font:$('repFont').value||'sans'};
+      font:$('repFont').value||'sans'});
+    syncJobFields();
     $('repModal').hidden=true;
     applyPaper(); applyRepTheme(); scheduleAutosave();
     notice('Report setup saved — it prints with this project and is stored in the project file.');
