@@ -74,6 +74,10 @@ Object.defineProperty(window.navigator,'canShare',{configurable:true,value:(d)=>
 Object.defineProperty(window.navigator,'share',{configurable:true,value:async d=>{shared=d;}});
 document.getElementById('shareBtn').click();
 await new Promise(r=>setTimeout(r,800));
+/* the packed file waits on a "Ready to send" sheet; a fresh tap on Send… opens the share menu */
+assert(!document.getElementById('sendModal').hidden,'Ready to send sheet opens once the project is packed');
+document.getElementById('sendShare').click();
+await new Promise(r=>setTimeout(r,50));
 assert(shared&&shared.files&&shared.files[0].name.endsWith('.groundplot'),'share sheet gets the project file');
 /* fallback: no share API -> download */
 Object.defineProperty(window.navigator,'canShare',{configurable:true,value:undefined});
@@ -81,6 +85,7 @@ Object.defineProperty(window.navigator,'share',{configurable:true,value:undefine
 let dled=null; const realDl=window.dl; window.dl=(b,n)=>{dled=n;};
 document.getElementById('shareBtn').click();
 await new Promise(r=>setTimeout(r,800));
+assert(document.getElementById('sendModal').hidden,'no share API -> no Ready to send sheet');
 assert(dled&&dled.endsWith('.groundplot'),'no share API -> clean download fallback');
 window.dl=realDl;
 

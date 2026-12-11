@@ -5,7 +5,7 @@
 
 'use strict';
 
-const CACHE = 'groundplot-v47';
+const CACHE = 'groundplot-v48';
 const TILE_CACHE = 'groundplot-tiles-v1';
 
 const SHELL = [
@@ -19,6 +19,7 @@ const SHELL = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.min.js',
+  'https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', // Send PDF builder
   'https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap'
 ];
 
@@ -53,7 +54,12 @@ self.addEventListener('message', event => {
     event.waitUntil(
       caches.open(TILE_CACHE)
         .then(c => Promise.allSettled(d.urls.map(u =>
-          fetch(new Request(u, { mode: 'no-cors' })).then(res => c.put(u, res))
+          // CORS first so cached tiles can be drawn into an offline Send PDF;
+          // opaque no-cors copy only if the tile server refuses CORS
+          fetch(new Request(u, { mode: 'cors' }))
+            .then(res => res.ok ? res : Promise.reject(new Error('tile ' + res.status)))
+            .catch(() => fetch(new Request(u, { mode: 'no-cors' })))
+            .then(res => c.put(u, res))
         )))
         .then(results => {
           const ok = results.filter(r => r.status === 'fulfilled').length;
