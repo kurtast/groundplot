@@ -83,7 +83,7 @@ assert(lensRow.childElementCount===0,'basic device: no lens buttons, no error');
 window.closeCapture();
 
 /* ---------- 3. tap (micro-drag) opens the popup ---------- */
-const sl=window._sightline, map=sl.map;
+const sl=window._groundplot, map=sl.map;
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 const a=window.addCapturedPhoto(blob,at(53.5,-113.5),90,new Date(2026,6,12,9,0,0));

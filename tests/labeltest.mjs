@@ -26,7 +26,7 @@ window.renumberAndRender(); await new Promise(r=>setTimeout(r,250));
 
 /* ---- create a label through the editor ---- */
 window.openTxtEditor(null,v=>{
-  window._sightline.figAnn.push({mode:'map',type:'text',color:'#F25C05',
+  window._groundplot.figAnn.push({mode:'map',type:'text',color:'#F25C05',
     a:{lat:53.5,lng:-113.5},text:v.text,size:v.size,w:v.w});
 });
 assert(document.getElementById('txtModal').hidden===false,'editor opens');
@@ -38,7 +38,7 @@ assert(document.getElementById('txtSizeVal').textContent==='24 px','size readout
 document.getElementById('txtOK').click();
 await new Promise(r=>setTimeout(r,50));
 assert(document.getElementById('txtModal').hidden===true,'editor closes on OK');
-const s=window._sightline.figAnn[0];
+const s=window._groundplot.figAnn[0];
 assert(s.text.includes('\n'),'multi-line text kept (Enter = new line)');
 assert(s.size===24&&s.w===400,'size and wrap width stored (24px, Wide)');
 

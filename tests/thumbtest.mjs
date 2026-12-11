@@ -54,7 +54,7 @@ assert(srcTxt.includes('p._thumbQueued'),'no photo queued twice');
 p1.marker.fire('mouseover'); await new Promise(r=>setTimeout(r,80));
 const peek=document.querySelector('.leaflet-popup.peek-pop img');
 assert(peek&&peek.src==='blob:thumb-1','peek uses the ready thumb');
-window._sightline.map.closePopup();
+window._groundplot.map.closePopup();
 
 server.close();
 if(fails){console.error(fails+' FAILURES');process.exit(1);}

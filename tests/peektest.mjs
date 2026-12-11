@@ -58,7 +58,7 @@ assert(card.querySelector('img.zoom')!==null,'photo itself is click-to-zoom');
 /* editing writes through and refreshes the log on close */
 din.value='culvert — repaired'; din.dispatchEvent(new window.Event('input',{bubbles:true}));
 assert(lone.desc==='culvert — repaired','typing updates the photo record');
-window._sightline.map.closePopup(); await new Promise(r=>setTimeout(r,250));
+window._groundplot.map.closePopup(); await new Promise(r=>setTimeout(r,250));
 const logDesc=[...document.querySelectorAll('#logBody .desc-in')].map(i=>i.value);
 assert(logDesc.includes('culvert — repaired'),'log row shows the edited description after close');
 
@@ -66,12 +66,12 @@ assert(logDesc.includes('culvert — repaired'),'log row shows the edited descri
 lone.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
 p1.marker.fire('mouseover'); await new Promise(r=>setTimeout(r,60));
 assert(document.querySelector('.leaflet-popup:not(.peek-pop) .stn-pop')!==null,'pinned card survives hovering another marker');
-window._sightline.map.closePopup();
+window._groundplot.map.closePopup();
 
 /* group click still opens the full member card */
 p1.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
 assert(document.querySelector('.leaflet-popup .grp-pop')!==null,'group click -> full member card unchanged');
-window._sightline.map.closePopup();
+window._groundplot.map.closePopup();
 
 server.close();
 if(fails){console.error(fails+' FAILURES');process.exit(1);}

@@ -26,7 +26,7 @@ const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 const p1=window.addCapturedPhoto(blob,at(53.50,-113.50),90,new Date(2026,6,14,9,0,0)); p1.desc='pit wall';
 window.addCapturedPhoto(blob,at(53.51,-113.49),180,new Date(2026,6,14,9,5,0));
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,250));
-const map=window._sightline.map;
+const map=window._groundplot.map;
 
 /* ---- 1. print button re-centres on the stations ---- */
 map.setView([40,-100],4,{animate:false}); /* wander off somewhere else */

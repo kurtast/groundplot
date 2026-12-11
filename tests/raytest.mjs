@@ -26,7 +26,7 @@ const a=window.addCapturedPhoto(blob,at(53.5,-113.5),45,new Date());
 const b=window.addCapturedPhoto(blob,at(53.5+8*M,-113.5),270,new Date());
 const c=window.addCapturedPhoto(blob,at(53.6,-113.6),null,new Date());
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
-const map=window._sightline.map;
+const map=window._groundplot.map;
 assert(a.clusterSize===1&&b.clusterSize===1,'stations close but separate (8 m > 5 m grouping)');
 
 const rays=()=>[...document.querySelectorAll('#map path[stroke="#F25C05"]')].filter(p=>['2','2.5'].includes(p.getAttribute('stroke-width'))); /* crowded pins draw 2-weight rays */
@@ -38,7 +38,7 @@ assert(tips()[0].querySelector('span').getAttribute('style').includes('rotate(45
 /* constant screen length across zooms */
 map.setView([53.5,-113.5],18,{animate:false}); await new Promise(r=>setTimeout(r,150));
 const lenAt=()=>{
-  const ph=window._sightline.photos[0];
+  const ph=window._groundplot.photos[0];
   const s=map.latLngToContainerPoint([ph.lat,ph.lng]);
   /* recompute expected end from ray geometry: measure the drawn polyline instead */
   const d=map.latLngToContainerPoint;
@@ -48,9 +48,9 @@ const lenAt=()=>{
 const pxLen=z=>{
   map.setView([53.5,-113.5],z,{animate:false});
   return new Promise(res=>setTimeout(()=>{
-    const ph=window._sightline.photos.find(p=>p.bearing===45);
+    const ph=window._groundplot.photos.find(p=>p.bearing===45);
     const s=map.latLngToContainerPoint([ph.lat,ph.lng]);
-    const tip=tips().length?window._sightline.map:null;
+    const tip=tips().length?window._groundplot.map:null;
     /* measure via the ray end helper */
     const d=window.rayLenUnits();
     const e=window.rayEnd({lat:ph.lat,lng:ph.lng},45,d);

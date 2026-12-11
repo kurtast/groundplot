@@ -25,7 +25,7 @@ const a=window.addCapturedPhoto(blob,at(53.5,-113.5),45,new Date());
 const b=window.addCapturedPhoto(blob,at(53.5+2*M,-113.5),220,new Date());
 const lone=window.addCapturedPhoto(blob,at(53.6,-113.6),135,new Date());
 window.renumberAndRender(); await new Promise(r=>setTimeout(r,300));
-const map=window._sightline.map;
+const map=window._groundplot.map;
 assert(a.clusterSize===2&&lone.clusterSize===1,'setup: one ring, one single');
 
 /* ---- pins locked by default ---- */

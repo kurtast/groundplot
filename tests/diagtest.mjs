@@ -18,7 +18,7 @@ window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
 let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
 const css=document.querySelector('style').textContent;
-const sl=window._sightline;
+const sl=window._groundplot;
 
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});

@@ -77,7 +77,7 @@ document.createElement=realCreate;
 assert(document.getElementById('lgRay').hidden===false,'legend shows the facing-ray row (rays on + bearings exist)');
 assert(document.getElementById('lgPath').hidden===false,'legend shows the walked-path row');
 assert(document.getElementById('lgSetback').hidden===true,'no setback row until one is drawn');
-window._sightline.figAnn.push({mode:'map',type:'circle',color:'#F25C05',a:{lat:53.5,lng:-113.5},r:100,setback:100,dash:'dash'});
+window._groundplot.figAnn.push({mode:'map',type:'circle',color:'#F25C05',a:{lat:53.5,lng:-113.5},r:100,setback:100,dash:'dash'});
 window.renderFigAnn(); await new Promise(r=>setTimeout(r,100));
 assert(document.getElementById('lgSetback').hidden===false,'setback row appears once one exists');
 document.getElementById('rayBtn').click(); await new Promise(r=>setTimeout(r,100));

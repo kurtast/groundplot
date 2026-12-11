@@ -17,7 +17,7 @@ const {window}=dom; const {document}=window;
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{};
 await new Promise(r=>setTimeout(r,4000));
 let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
-const sl=window._sightline;
+const sl=window._groundplot;
 
 /* ===== live location dot ===== */
 let successCb=null, cleared=null, watchId=77;

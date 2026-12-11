@@ -18,7 +18,7 @@ window.setImmediate=(fn,...a)=>setTimeout(fn,0,...a);
 window.URL.createObjectURL=()=>'blob:f'; window.URL.revokeObjectURL=()=>{}; window.confirm=()=>true;
 await new Promise(r=>setTimeout(r,4000));
 let fails=0; const assert=(c,m)=>{ if(!c){fails++;console.error('FAIL:',m);} else console.log('PASS:',m); };
-const sl=window._sightline;
+const sl=window._groundplot;
 const blob=new window.Blob(['x'],{type:'image/jpeg'});
 const at=(la,ln)=>({coords:{latitude:la,longitude:ln,accuracy:5}});
 const p1=window.addCapturedPhoto(blob,at(53.5,-113.5),90,new Date(2026,6,11,9,0,0));

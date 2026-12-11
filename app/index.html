@@ -963,7 +963,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v1.0.0 · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.3.2</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1239,7 +1239,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const GP_BUILD='groundplot-v45'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.3.2'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v46'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -4676,7 +4677,7 @@ function bugReportText(){
   parts.push('What I expected:');
   parts.push('');
   parts.push('--- diagnostics (please leave this in) ---');
-  const bits=[GP_BUILD.replace('groundplot-','GroundPlot '),
+  const bits=['GroundPlot '+APP_VERSION+' ('+GP_BUILD.replace('groundplot-','')+')',
     photos.length+' photo'+(photos.length===1?'':'s'),
     isPlanMode()?'site-plan mode':'map mode',
     'Pro: '+(isPro()?'yes':'no')];
@@ -5171,7 +5172,7 @@ function exportGeoJSON(){
 /* ================= offline groundwork (no UI yet) =================
    Enumerates satellite tiles for an area and asks the service worker to cache
    them (sw.js 'CACHE_TILES' message). A later "Download this area" button just
-   needs to call _sightline.cacheTiles(zmin,zmax). */
+   needs to call _groundplot.cacheTiles(zmin,zmax). */
 function latLngToTile(ll,z){
   const n=Math.pow(2,z);
   return {x:Math.floor((ll.lng+180)/360*n),
@@ -5919,8 +5920,10 @@ function buildPhotoSheets(){
     notice('Install on iPhone: tap Share → “Add to Home Screen”.');
   }
 
+  { const av=document.getElementById('appVer'); if(av) av.textContent=APP_VERSION; }
+
   /* debug/testing hook (read-only view of state) */
-  window._sightline={ get photos(){return photos}, get map(){return map},
+  window._groundplot={ version:APP_VERSION, get photos(){return photos}, get map(){return map},
     get figAnn(){return figAnn}, fig:fig,
     get track(){return track}, get trackShow(){return trackShow},
     cacheTiles:cacheTilesForCurrentView, tileUrlsForBounds:tileUrlsForBounds,
@@ -5930,4 +5933,3 @@ function buildPhotoSheets(){
 </script>
 </body>
 </html>
-<!-- GroundPlot v1.0 -->
