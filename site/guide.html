@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundPlot Guide — every feature, how to use it</title>
+<meta name="description" content="The complete GroundPlot guide: capturing photos with GPS and compass, grouping stations, repeat photos, site diagrams, offline maps, Pro reports and exports.">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EBEEEC; --ink:#26323B; --soft:#51616C; --faint:#8A979F;
+  --orange:#F25C05; --green:#5F7A5A; --line:#C6CFCB;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'Inter',system-ui,sans-serif;
+  --head:'Archivo','Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.65;
+  background-image:linear-gradient(rgba(38,50,59,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(38,50,59,.045) 1px,transparent 1px);
+  background-size:24px 24px;}
+a{color:var(--ink)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--orange);text-transform:uppercase}
+h1,h2,h3{font-family:var(--head);line-height:1.15}
+header{background:var(--ink);color:#fff;padding:14px 0}
+header .wrap{display:flex;align-items:center;gap:12px;max-width:1020px}
+header .nm{font-family:var(--head);font-weight:700;letter-spacing:.06em}
+header .tag{font-family:var(--mono);font-size:11px;color:#9FB0B8}
+header nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+header nav a{color:#E8ECEA;font-size:14px;text-decoration:none;font-weight:500}
+header nav a:hover{color:#fff}
+.hero{padding:44px 0 10px}
+.hero h1{font-size:34px;margin:8px 0 10px}
+.hero p{color:var(--soft);max-width:60ch}
+.toc{background:#fff;border:2px solid var(--ink);border-radius:4px;padding:18px 22px;margin:26px 0 8px}
+.toc b{font-family:var(--head);font-size:14px;letter-spacing:.05em}
+.toc ol{margin:8px 0 0 20px;columns:2;column-gap:34px;font-size:14.5px}
+.toc li{margin:3px 0;break-inside:avoid}
+@media(max-width:640px){.toc ol{columns:1}}
+section{padding:30px 0 4px}
+section h2{font-size:24px;margin:6px 0 4px;padding-top:10px;border-top:2px solid var(--ink)}
+section h3{font-size:17px;margin:20px 0 6px}
+section p,section li{font-size:15.5px;color:#33424C}
+section ul,section ol{margin:6px 0 12px 22px}
+section li{margin:4px 0}
+.tip{background:#FFF4EC;border-left:4px solid var(--orange);border-radius:3px;padding:10px 14px;margin:12px 0;font-size:14.5px}
+.tip b{font-family:var(--head)}
+.pro{display:inline-block;font-family:var(--mono);font-size:10.5px;background:var(--orange);color:#fff;border-radius:3px;padding:1px 7px;vertical-align:2px;letter-spacing:.08em}
+kbd,code{font-family:var(--mono);font-size:.92em;background:#fff;border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+.chg{font-family:var(--mono);font-size:13.5px}
+.chg dt{font-weight:600;margin-top:10px}
+.chg dd{margin-left:0;color:var(--soft)}
+footer{margin-top:44px;background:var(--ink);color:#B9C4CA;padding:22px 0;font-size:13.5px}
+footer .wrap{display:flex;gap:22px;flex-wrap:wrap;max-width:1020px}
+footer a{color:#E8ECEA}
+.top{font-size:12.5px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <div class="nm">GROUNDPLOT</div>
+      <div class="tag">user guide</div>
+    </div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/app/">Open app</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="hero">
+  <div class="kicker">User guide</div>
+  <h1>Every feature, and how to use it</h1>
+  <p>Everything GroundPlot does, in the order you'll meet it on a site.
+  Updated with every release — this version covers <b>app v1.1</b> (July 2026).
+  Features marked <span class="pro">PRO</span> need a one-time license; everything else is free.</p>
+</div>
+
+<div class="toc">
+  <b>CONTENTS</b>
+  <ol>
+    <li><a href="#start">Getting started</a></li>
+    <li><a href="#camera">Capturing photos</a></li>
+    <li><a href="#import">Importing existing photos</a></li>
+    <li><a href="#map">The map &amp; stations</a></li>
+    <li><a href="#groups">Same-spot groups</a></li>
+    <li><a href="#retake">Repeat photos (retake mode)</a></li>
+    <li><a href="#path">Walked path</a></li>
+    <li><a href="#log">The photo log</a></li>
+    <li><a href="#annotate">Annotating photos</a></li>
+    <li><a href="#diagram">Site diagrams</a></li>
+    <li><a href="#plans">Site-plan basemaps</a></li>
+    <li><a href="#offline">Offline use</a></li>
+    <li><a href="#projects">Saving &amp; reopening projects</a></li>
+    <li><a href="#reports">Reports &amp; printing <span class="pro">PRO</span></a></li>
+    <li><a href="#exports">Exports <span class="pro">PRO</span></a></li>
+    <li><a href="#license">Activating Pro</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#changelog">Changelog</a></li>
+  </ol>
+</div>
+
+<section id="start">
+  <h2>1 · Getting started</h2>
+  <p>GroundPlot is a web app that installs like a native one — no app store, no account.</p>
+  <ul>
+    <li><b>Android:</b> open <code>groundplot.ca/app</code> in Chrome → tap <b>Install app</b> (or menu ⋮ → <i>Add to home screen</i>).</li>
+    <li><b>iPhone / iPad:</b> open it in Safari → Share → <b>Add to Home Screen</b>.</li>
+    <li>Allow <b>camera</b> and <b>location</b> when asked — they're what stamp your stations. Nothing is uploaded; everything stays on your device.</li>
+  </ul>
+  <div class="tip"><b>Heading out of cell range?</b> Download your site's map tiles first — see <a href="#offline">Offline use</a>.</div>
+</section>
+
+<section id="camera">
+  <h2>2 · Capturing photos</h2>
+  <p>Tap the big orange <b>Capture station</b> button. Each shot becomes a numbered station pinned at your GPS position, with an arrow showing the compass direction you faced.</p>
+  <h3>The camera screen</h3>
+  <ul>
+    <li><b>Top chips:</b> GPS accuracy, live coordinates (lat/long or UTM — follows your coordinate setting), and compass heading. Green means good.</li>
+    <li><b>⟳ calibrate:</b> compass reading wrong (common near the truck)? Tap it. Wave the phone in a figure-8, or point the camera at something whose bearing you know — a road, a fence line, due north — and enter that bearing. Every reading this session gets corrected.</li>
+    <li><b>Lens buttons:</b> zoom presets (0.5× / 1× / 2× / 4×) appear when your camera supports them; phones that expose each rear lens separately get <b>Ultra / Wide / Tele</b> buttons. The active lens is highlighted.</li>
+    <li><b>Pinch to zoom</b> on the viewfinder — a live ×-readout shows the level, and the nearest preset lights up when you let go.</li>
+    <li><b>Portrait or landscape:</b> hold the phone either way — the preview and photos match your orientation, and rotating mid-session switches automatically.</li>
+    <li><b>Mic button</b> (appears after your first shot): tap and talk to dictate a description onto the photo you just took — no typing with gloves on.</li>
+    <li><b>✕</b> (top-right) closes the camera.</li>
+  </ul>
+  <div class="tip"><b>No GPS fix?</b> The photo is still captured — the toast will say so, and you can place the station on the map by hand afterwards.</div>
+</section>
+
+<section id="import">
+  <h2>3 · Importing existing photos</h2>
+  <p>Drop photos into the drop zone (or tap it — on phones it opens the camera roll). GroundPlot reads GPS position, compass bearing, and time from the EXIF data.</p>
+  <ul>
+    <li>Phone location tags off? Photos arrive unlocated — tap <b>Place</b> in the log and tap the map where each was taken.</li>
+    <li>No bearing in the file? Type one, or dictate it. Arrows update instantly.</li>
+    <li>HEIC files are accepted (logged and exported), but browsers can't preview them — shoot JPEG if you can.</li>
+  </ul>
+</section>
+
+<section id="map">
+  <h2>4 · The map &amp; stations</h2>
+  <ul>
+    <li><b>Basemaps:</b> Esri satellite (default) or OpenStreetMap streets, with a place-label overlay you can toggle.</li>
+    <li><b>Map height</b> (Map menu): switch to a taller map for portrait-shaped sites — printed figures keep their paper size.</li>
+    <li><b>No photos needed:</b> you can draw on the map, print the figure, and save the project with markup alone — handy for quick planning sketches over imagery.</li>
+    <li><b>Facing rays</b> (Map menu, on by default): a thin arrow from every station along its camera bearing, always the same length on screen — so even pins crowded together read clearly. They print on the figure.</li>
+    <li><b>Crowded pins shrink:</b> when separate stations sit close on screen, their pins automatically drop to 70% size so the facing rays stay visible; zoom in and they grow back.</li>
+    <li><b>Hover a station</b> (desktop) for a quick photo peek — it disappears when your mouse moves on, so it never blocks the map.</li>
+    <li><b>Click / tap a station</b> to pin its card: edit the description right there, tap the photo to open it full size, or hit <b>Retake</b>. Edits sync to the log when the card closes.</li>
+    <li><b>Pins are locked</b> so panning can't scatter them. To reposition one: tap it → <b>Move</b> → drag — it locks again after that one drag. Groups work the same via <b>Move group</b> on the ring's card. An <b>Undo move</b> button appears for ten seconds.</li>
+    <li><b>Direction at a glance:</b> popups show a small compass arrow rotated to the camera bearing — on the station card, the hover peek, and beside every station in a group card.</li>
+    <li><b>Blue-dot button:</b> shows your live position on the map, so you can stand where a photo should go before dragging it there.</li>
+    <li><b>Coordinates:</b> one tap switches the whole app — log, popups, camera, exports, photo sheets — between lat/long and UTM.</li>
+    <li><b>Measure:</b> tap out a line or an area — each segment labels its length right on the line, and closed shapes show the area (m² / ha) at their centre.</li>
+  </ul>
+</section>
+
+<section id="groups">
+  <h2>5 · Same-spot groups</h2>
+  <p>Photos taken within a few metres of each other merge into one white ring with orange numbers around it — one clean circle instead of a pile of pins.</p>
+  <ul>
+    <li><b>Grouping distance:</b> the map button cycles Off / 3 m / 5 m / 10 m (default 5).</li>
+    <li><b>Drag the ring</b> → the whole group moves together.</li>
+    <li><b>Drag a number out</b> → that station splits from the group and <i>stays out</i>, however short the drag. Drag it back beside a station to regroup it.</li>
+    <li><b>Tap the ring</b> → a card lists every member with its photo, plus per-station <b>Photo</b>, <b>Split</b>, and <b>Retake</b> buttons.</li>
+  </ul>
+</section>
+
+<section id="retake">
+  <h2>6 · Repeat photos (retake mode)</h2>
+  <p>For year-over-year monitoring. Open last year's project, tap a station, hit <b>Retake</b>:</p>
+  <ol>
+    <li>The original photo <b>ghosts over your viewfinder</b> at 40% — line up the horizon and features. The <b>ghost chip</b> cycles 40% → 15% → off.</li>
+    <li>The <b>aim chip</b> guides you back: <i>"26 m NW to spot · face 135° SE"</i> — it turns green when you're within 5 m of where the original was taken.</li>
+    <li>Shoot. The new photo links itself to the original and inherits its description.</li>
+  </ol>
+  <p>In the Pro report, a repeat photo's appendix sheet prints both images side by side, labelled <b>ORIGINAL</b> and <b>REPEAT</b> with their dates.</p>
+</section>
+
+<section id="path">
+  <h2>7 · Walked path</h2>
+  <p>While the camera or the blue location dot is on, your route records automatically — thinned to ~3 m steps, with poor GPS fixes rejected.</p>
+  <ul>
+    <li>Once a path exists, a <b>path button</b> appears under the location button. Tap to show/hide the dashed line.</li>
+    <li>Hiding it offers a <b>Delete path</b> button.</li>
+    <li>The path prints on the figure, saves with the project, and rides along in KML and GeoJSON exports — proof of what ground you covered.</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>8 · The photo log</h2>
+  <ul>
+    <li><b>Descriptions:</b> type, or tap the row's mic and dictate.</li>
+    <li><b>Custom columns:</b> add your own (sample ID, depth, condition…) — they appear in the log, CSV, and photo sheets.</li>
+    <li><b>Search / filter</b> for big sites; the count shows how many match.</li>
+    <li><b>Reorder</b> stations by dragging the number, and renumber when order matters.</li>
+    <li><b>Report checkboxes:</b> untick photos you don't want in the PDF appendix or Word export — the header shows "7/23 in report". The log and data exports always include everything.</li>
+  </ul>
+</section>
+
+<section id="annotate">
+  <h2>9 · Annotating photos</h2>
+  <p>Open any photo full-size and mark it up: arrows, lines, circles and ellipses, freehand, and text. Colours are pickable per shape.</p>
+  <ul>
+    <li>The <b>original photo is never touched</b> — annotations live on a separate layer, and project files keep the untouched original alongside the annotated version.</li>
+    <li>Annotated photos print with their markup; the figure can include both a clean and an annotated version.</li>
+  </ul>
+</section>
+
+<section id="diagram">
+  <h2>10 · Site diagrams</h2>
+  <p>Switch to the site diagram to draw over the imagery or your site plan:</p>
+  <ul>
+    <li><b>Tools:</b> pan, text, line, polygon, circle/ellipse, freehand sketch — with line styles, dash patterns, and resizable everything.</li>
+    <li><b>Labels:</b> placing or re-tapping a label opens the editor — multi-line text (Enter = new line), a size slider, and Narrow / Medium / Wide / No-wrap box widths so notes grow down the page instead of across it. The drag handle still resizes in place.</li>
+    <li><b>Dimension labels:</b> lines can label their real length automatically — and polygons always label their area (m² / ha), no toggle needed.</li>
+    <li><b>Setback tool:</b> tap a point, type a radius (say 100), get a true-to-scale dashed circle labelled "100 m setback". Drag its edge handle to adjust — the label follows.</li>
+    <li><b>Fill styles:</b> areas can be hatched, cross-hatched, or stippled instead of solid — readable over imagery and on black-and-white prints. Pick a style with the Area tool or on a selected polygon.</li>
+    <li><b>Symbol library:</b> reclamation, Phase 1 and Phase 2 ESA icon sets — wetlands, weeds, well centres, boreholes, staining, rutting, bare ground, approaches and more. Tap an icon to recolour it.</li>
+    <li><b>Legend:</b> builds itself from the symbols you actually used, and flows to another page when it gets long.</li>
+    <li><b>Undo / redo / duplicate</b> while drawing; the text tool returns to pan after each placement so it never ambushes you.</li>
+    <li><b>Delete key:</b> with a shape selected, press <kbd>Delete</kbd> (or <kbd>Backspace</kbd>) to remove it — works in the photo annotator too.</li>
+  </ul>
+</section>
+
+<section id="plans">
+  <h2>11 · Site-plan basemaps</h2>
+  <p>Working indoors, or on a lease with a proper survey plan? Load a plan image, calibrate its scale by tapping two points a known distance apart, and place stations directly on the plan. Measuring, grouping, and diagrams all work in plan units.</p>
+</section>
+
+<section id="offline">
+  <h2>12 · Offline use</h2>
+  <ul>
+    <li>Tap <b>Offline maps</b> while you still have signal, and the satellite tiles for your current view download to the device.</li>
+    <li>Everything else — capture, GPS, compass, log, diagrams, saving, printing — already works offline. GPS needs no data connection.</li>
+    <li>Voice dictation is the one exception: most phones need a connection for speech recognition.</li>
+  </ul>
+</section>
+
+<section id="projects">
+  <h2>13 · Saving &amp; reopening projects</h2>
+  <ul>
+    <li><b>Autosave:</b> your work saves continuously on-device — and flushes instantly the moment the app is backgrounded, so even a swipe-away or crash costs nothing. Reopen and your session is simply there, with a "Start fresh" button if you didn't want it back. Only <b>Clear all</b> truly wipes.</li>
+    <li><b>Device projects:</b> keep several sites on the phone and switch between them.</li>
+    <li><b>Project files:</b> save a project as a single file (photos, originals, annotations, diagram, walked path, settings) — archive it, move it to another device, or reopen it next year for retakes.</li>
+    <li><b>Share project:</b> hands the project file straight to your phone's share menu — email, WhatsApp, Teams — instead of digging through Downloads. (Desktop browsers download it instead.)</li>
+    <li><b>Merge project file:</b> two techs walk opposite halves of a site, each saves a project, one taps Merge — photos combine and renumber, duplicate shots are skipped, custom columns match up by name, and both walked routes appear as separate lines (no false connector). Their diagram markup comes along too.</li>
+  </ul>
+</section>
+
+<section id="reports">
+  <h2>14 · Reports &amp; printing <span class="pro">PRO</span></h2>
+  <p>Free prints carry a small watermark. Pro removes it and unlocks the client-ready package:</p>
+  <ul>
+    <li><b>Cover page</b> with your logo, company, project details, and report text. (Setting your logo &amp; company is free — <i>Logo / branding</i> in the Export menu shows a live preview of your letterhead on the title block. Free prints keep the watermark; Pro prints clean.)</li>
+    <li><b>Figures:</b> the photo-location figure, plus the annotated site diagram as its own figure when you've drawn one.</li>
+    <li><b>Photo log table</b> with your custom columns.</li>
+    <li><b>Photo appendix sheets:</b> one page per photo — image, caption, UTM location, facing, date, camera, custom fields, verification stamp. Repeat photos print as ORIGINAL / REPEAT pairs.</li>
+    <li><b>Paper sizes:</b> Letter portrait/landscape, 11×17, A3.</li>
+    <li><b>Report style:</b> pick an accent colour (orange, navy, forest, brick, ink) and heading font (modern sans / classic serif / plain) in Report setup — the cover page and photo sheets match your company documents. Styles save into templates and project files.</li>
+    <li>Print to PDF from the browser dialog — the file name is set for you, and the map re-centres itself on your stations first (your view is restored afterwards).</li>
+    <li><b>Templates:</b> in Report setup, save the whole configuration — client, cover text, stamps, paper size, custom columns, drawn-by — under a name like "Acme — standard", then apply it to any future project in one tap.</li>
+    <li><b>Not licensed yet?</b> The <b>Preview Pro PDF</b> button prints the complete Pro package — cover page, clean figures, photo sheets — stamped PRO PREVIEW, so you can see exactly what $35 buys.</li>
+  </ul>
+</section>
+
+<section id="exports">
+  <h2>15 · Exports <span class="pro">PRO</span></h2>
+  <ul>
+    <li><b>Word (.docx):</b> report text and photo appendix with embedded images — drops straight into your report template.</li>
+    <li><b>CSV:</b> the full log, custom columns included.</li>
+    <li><b>KML / GeoJSON:</b> stations with attributes, plus the walked path.</li>
+    <li><b>KMZ + photos:</b> one file the client opens in Google Earth — stations as oriented-arrow placemarks with the photo, description and bearing in the popup, walked path included. The photos travel inside the file.</li>
+    <li><b>Shapefile:</b> points with attribute table, ready for GIS.</li>
+    <li><b>Photo zip:</b> original photos (and annotated copies) with clean filenames.</li>
+  </ul>
+</section>
+
+<section id="license">
+  <h2>16 · Activating Pro</h2>
+  <ol>
+    <li>Buy a license at <a href="https://groundplot.gumroad.com/l/pro">groundplot.gumroad.com/l/pro</a> ($35 CAD, one-time, per person).</li>
+    <li>Your key arrives instantly by email.</li>
+    <li>In the app: <b>Pro</b> → paste the key → <b>Activate</b>. Done — the license lives on your device.</li>
+    <li><b>Second device?</b> On the licensed one, open the Pro panel → <b>Show transfer code</b> → scan the QR with your phone (or open the link there) and Pro activates itself. A <b>Copy key</b> button is there too. Same key, per person.</li>
+  </ol>
+</section>
+
+<section id="trouble">
+  <h2>17 · Troubleshooting</h2>
+  <ul>
+    <li><b>Imported photos have no location</b> — your camera app's location tag was off. Turn it on for next time; meanwhile use <b>Place</b> to position stations by hand.</li>
+    <li><b>Compass is off</b> — metal (truck, drill rig) throws magnetometers. Use ⟳ calibrate in the camera.</li>
+    <li><b>App looks out of date</b> — close it fully and reopen twice; updates install on the second load. Stubborn case: browser settings → site data for groundplot.ca → clear, then revisit.</li>
+    <li><b>Dictation does nothing</b> — it needs Chrome (Android) or Safari (iOS), and usually a data connection.</li>
+    <li><b>HEIC photo shows no preview</b> — browsers can't display HEIC; the data still exports fine. Set your camera to JPEG for previews.</li>
+  </ul>
+  <p>Stuck or found a bug? <b>Project menu → Report a bug</b> opens an email with your app version and device already filled in — just answer the three questions. (Or <a href="mailto:kpettersen70@gmail.com">email us</a> / file it on <a href="https://github.com/kurtast/groundplot/issues">GitHub</a>.)</p>
+</section>
+
+<section id="changelog">
+  <h2>18 · Changelog</h2>
+  <dl class="chg">
+    <dt>v1.3.10 — December 2026</dt>
+    <dd>Fixed: the map on a printed PDF could come out zoomed too far out. The figure now frames your stations at its printed size. The app version also shows in the footer and bug reports.</dd>
+    <dt>v1.3.9 — July 2026</dt>
+    <dd>Station popup no longer repeats the bearing — it shows once as the facing chip, with just the coordinates and time below.</dd>
+    <dt>v1.3.8 — July 2026</dt>
+    <dd>Group popup fix: buttons no longer overlapped the station text — each photo now has its own button row, and facing shows as a plain N/E/S/W chip.</dd>
+    <dt>v1.3.7 — July 2026</dt>
+    <dd>Cleaner facing display in station and group popups — a single tidy compass chip (arrow + "270° W") instead of a redundant, truncating second line.</dd>
+    <dt>v1.3.6 — July 2026</dt>
+    <dd>Fixed: the first Print / Save as PDF could open before the photo plates finished loading (blank photos until a second try). Printing now waits for every image to decode, capped at three seconds.</dd>
+    <dt>v1.3.5 — July 2026</dt>
+    <dd>KMZ export (Pro): Google Earth file with photos embedded in the placemark popups. The figure legend is now dynamic — facing-ray, walked-path, and setback entries appear only when they're on the map.</dd>
+    <dt>v1.3.4 — July 2026</dt>
+    <dd>Site diagram: Setback tool (typed radius, true scale, self-labelling) · polygons always show their area · hatch / cross / stipple fills · bigger drag handles and a wide tap zone on thin lines for touch · facing rays now scale down with crowded pins.</dd>
+    <dt>v1.3.3 — July 2026</dt>
+    <dd>Crowding-aware pins: close-together stations shrink automatically so their facing rays stay readable, and restore at higher zoom.</dd>
+    <dt>v1.3.2 — July 2026</dt>
+    <dd>Pins are locked against accidental drags — tap a station → Move (or Move group) to arm exactly one drag. Compass-arrow direction glyphs in the station card, hover peek, and group card rows.</dd>
+    <dt>v1.3.1 — July 2026</dt>
+    <dd>Fixed: Report setup, My projects, and Offline maps dialogs rendered at the bottom of the page instead of on top of it. New: report styling — accent colour + heading font for the cover and photo sheets, saved with templates and projects.</dd>
+    <dt>v1.3 — July 2026</dt>
+    <dd>Branding window: everyone can put their logo and company on the title block with a live preview — free prints carry the watermark ("Pro removes this watermark"), Pro prints clean.</dd>
+    <dt>v1.2.9 — July 2026</dt>
+    <dd>Big imports feel instant: photo thumbnails generate three at a time using fast off-thread decoding, and the log never decodes full-resolution originals just to draw a 64px preview.</dd>
+    <dt>v1.2.8 — July 2026</dt>
+    <dd>Report a bug (Project menu): one tap opens a pre-filled email — app version, device, and the three questions — with a copy-to-clipboard fallback. Bug report form added on GitHub.</dd>
+    <dt>v1.2.7 — July 2026</dt>
+    <dd>Facing rays: constant-length bearing arrows from every station (and every member of a ring), so close-together pins stay readable. Toggle in the Map menu; prints on the figure.</dd>
+    <dt>v1.2.6 — July 2026</dt>
+    <dd>Diagram label editor: multi-line text, size slider, and per-label box width (Narrow/Medium/Wide/No-wrap).</dd>
+    <dt>v1.2.5 — July 2026</dt>
+    <dd>Pro price drops to $35 CAD (pay more if you like — the floor is the price). License transfer: QR / tap-link hand-off between your devices, copy-key button, and keys in transfer links are scrubbed from the address bar on arrival. GroundPlot is now open source (AGPL-3.0) — source link in the footer.</dd>
+    <dt>v1.2.4 — July 2026</dt>
+    <dd>Session protection: reopening the app auto-restores your unsaved work (no button to miss), the last edit is flushed to storage the instant the app is backgrounded, and an empty state can never overwrite a real session.</dd>
+    <dt>v1.2.3 — July 2026</dt>
+    <dd>Camera: portrait-orientation capture (rotating re-acquires the right aspect), pinch-to-zoom with live readout, presets re-highlight after a pinch.</dd>
+    <dt>v1.2.2 — July 2026</dt>
+    <dd>Tester feedback: markup-only projects now save, print, share, and auto-restore (photos no longer required) · diagram text labels wrap into a block instead of one long line · Map height toggle for portrait-shaped sites · one-tap install restored when the browser's prompt arrives late.</dd>
+    <dt>v1.2.1 — July 2026</dt>
+    <dd>Phone fixes: station cards now sit above the map controls, no more sideways page scroll, and the Install button always appears in the header (with manual instructions on browsers that hide the native prompt).</dd>
+    <dt>v1.2 — July 2026</dt>
+    <dd>Teamwork: merge a teammate's project file into yours (photos renumber, routes stay separate lines, duplicates skipped) · Share project via the phone's share menu · Report templates (Pro) — save a client's whole report setup and reuse it per job.</dd>
+    <dt>v1.1.2 — July 2026</dt>
+    <dd>PDF auto-centres the figure on your stations (and walked path) before printing, then restores your view. Free users get a Preview Pro PDF button — the full Pro report stamped as a preview.</dd>
+    <dt>v1.1.1 — July 2026</dt>
+    <dd>Hover a station for a self-dismissing photo peek; click pins an editing card with the description field, click-to-zoom photo, and Photo / Retake buttons. Measure labels now sit on the line (per-segment lengths + centred area). Delete key removes the selected shape in the diagram and photo annotator.</dd>
+    <dt>v1.1 — July 2026</dt>
+    <dd>Repeat-photo retake mode (ghost viewfinder, aim guide, ORIGINAL/REPEAT report pairs) · walked-path breadcrumb with KML/GeoJSON export · in-camera voice dictation · lens switcher (Ultra/Wide/Tele + zoom presets) · camera screen fixes for phones · groups: drag whole ring, split sticks, tap for member card · per-photo report selection · full-page photo appendix sheets.</dd>
+    <dt>v1.0 — June 2026</dt>
+    <dd>First release: capture with GPS + compass, station map, grouping, photo log, annotation, site diagrams with symbol libraries and auto legend, site-plan basemaps, offline maps, projects and autosave, Pro reports (cover page, stamps, paper sizes), DOCX / CSV / KML / GeoJSON / Shapefile export, UTM support.</dd>
+  </dl>
+</section>
+
+<p class="top" style="margin:30px 0"><a href="#top">↑ back to top</a></p>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>GROUNDPLOT GUIDE</span>
+    <a href="/">Home</a>
+    <a href="/app/">Open the app</a>
+    <a href='/privacy'>Privacy</a>
+    <span style="margin-left:auto">© 2026 GroundPlot · Alberta, Canada</span>
+  </div>
+</footer>
+</body>
+</html>
