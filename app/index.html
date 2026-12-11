@@ -561,7 +561,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 /* ---------- pro modal ---------- */
 #proModal,#repModal,#projModal,#offModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#sendModal{position:fixed;inset:0;background:rgba(15,20,24,.7);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #proModal[hidden],#repModal[hidden],#projModal[hidden],#offModal[hidden]{display:none}
+#sendModal[hidden]{display:none}
+#sendName{font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--ink-soft)}
 #repModal .pro-card{max-height:92vh;overflow-y:auto}
 .pro-card{background:var(--white);border:2px solid var(--ink);max-width:440px;width:100%;padding:18px}
 .pro-card h3{font-family:var(--head);margin:0 0 8px;letter-spacing:.06em}
@@ -768,6 +771,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
     <button id="measBtn" class="btn" type="button">Measure</button>
     <button id="figOpenBtn" class="btn" type="button">Site diagram ✏</button>
     <button id="printBtn" class="btn primary" type="button" disabled>Print / Save as PDF</button>
+    <button id="pdfBtn" class="btn primary" type="button" disabled title="Build the report as a PDF file on this device, ready to send by email, Teams or text">Send PDF</button>
     <button id="proPrevBtn" class="btn" type="button" disabled hidden title="See the full Pro report — cover page, clean figures, photo sheets — stamped as a preview">Preview Pro PDF</button>
   </div>
 
@@ -963,7 +967,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.3.11</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.3.12</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1130,6 +1134,21 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   </div>
 </div>
 
+<!-- send sheet: a fresh tap opens the phone's share menu (email, Teams, SMS…) -->
+<div id="sendModal" class="no-print" hidden role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+  <div class="pro-card">
+    <h3 id="sendTitle">READY TO SEND</h3>
+    <p id="sendName"></p>
+    <p>Send it straight from this phone by email, Teams, text or any app on your share menu. The file goes from your phone to the app you pick; nothing is uploaded to GroundPlot.</p>
+    <div class="pro-row">
+      <button id="sendShare" class="btn primary" type="button">Send…</button>
+      <button id="sendDl" class="btn" type="button">Download</button>
+      <span class="spacer"></span>
+      <button id="sendClose" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- pro modal -->
 <div id="proModal" class="no-print" hidden>
   <div class="pro-card">
@@ -1239,8 +1258,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.3.11'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v48'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.3.12'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v49'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -2445,7 +2464,7 @@ function renumberAndRender(){
   const any=photos.length>0;
   const anyWork=hasContent();
   $('zipBtn').disabled=!any; /* photo zip really does need photos */
-  $('printBtn').disabled=!anyWork; $('clearBtn').disabled=!anyWork;
+  $('printBtn').disabled=!anyWork; if(!pdfBusy)$('pdfBtn').disabled=!anyWork; $('clearBtn').disabled=!anyWork;
   const pv=$('proPrevBtn'); if(pv)pv.disabled=!anyWork;
 }
 
@@ -2807,11 +2826,7 @@ async function downloadZip(){
         }
       }
       const blob=await zip.generateAsync({type:'blob'});
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
-      a.download='groundplot-stations.zip';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      sendFile(blob,'groundplot-stations.zip','application/zip');
       const annCount=photos.filter(p=>p.annotations&&p.annotations.length&&!p.heic).length;
       if(annCount)notice('Zip contains every ORIGINAL photo, plus '+annCount+' “_annotated” cop'+(annCount===1?'y':'ies')+' — originals are never modified.');
       return;
@@ -3314,6 +3329,51 @@ function dl(blob,name){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+/* ---- send a finished file from the phone (Web Share API, files never leave the device
+   except to the app the user picks). The file is built first, then a fresh tap on
+   "Send…" opens the share menu: browsers only allow share() right after a tap, and a
+   big Word/KMZ build can outlast that window. Desktops and browsers that can't share
+   this file type (Android Chrome only shares PDF/images/text/CSV) just download it. ---- */
+let pendingSend=null;
+function shareableFile(blob,name,mime){
+  try{
+    if(!navigator.share||!navigator.canShare)return null;
+    const f=new File([blob],name,{type:mime||blob.type||'application/octet-stream'});
+    return navigator.canShare({files:[f]})?f:null;
+  }catch(_){return null;}
+}
+function isTouchDevice(){
+  try{return matchMedia('(pointer:coarse)').matches;}catch(_){return false;}
+}
+function sendFile(blob,name,mime,anyDevice){
+  const f=(anyDevice||isTouchDevice())?shareableFile(blob,name,mime):null;
+  if(!f){
+    dl(blob,name);
+    if(isTouchDevice()&&navigator.share)
+      notice('This browser won\u2019t pass '+(name.match(/\.[^.]+$/)||[''])[0]+' files to other apps, so '+name+' was downloaded. Open it from your Files / Downloads app and tap Share to send it.');
+    return false;
+  }
+  pendingSend={file:f,blob,name};
+  $('sendName').textContent=name+' \u00b7 '+fmtBytes(blob.size);
+  $('sendModal').hidden=false;
+  setTimeout(()=>{try{$('sendShare').focus();}catch(_){}},0);
+  return true;
+}
+function fmtBytes(n){
+  return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+}
+function closeSend(){ $('sendModal').hidden=true; pendingSend=null; }
+async function sendShareTap(){
+  const ps=pendingSend; if(!ps)return;
+  try{
+    await navigator.share({files:[ps.file],title:ps.name.replace(/\.[^.]+$/,'')});
+    closeSend();
+  }catch(e){
+    if(e&&e.name==='AbortError')return; /* user backed out of the share menu: keep the sheet */
+    dl(ps.blob,ps.name); closeSend();
+    notice('Could not open the share menu ('+((e&&e.message)||'blocked')+') \u2014 '+ps.name+' was downloaded instead.',true);
+  }
+}
 function zipSafe(n){ return String(n||'file').replace(/[\/\\]+/g,'_').replace(/\.\.+/g,'.'); }
 function projectJSON(){
   return {version:2, app:'groundplot',
@@ -3366,15 +3426,8 @@ async function shareProject(){
     $('shareBtn').disabled=true; $('shareBtn').textContent='Packing…';
     const blob=await buildProjectBlob();
     const nm=projectFileName();
-    const f=new File([blob],nm,{type:'application/zip'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){
-      try{
-        await navigator.share({files:[f],title:nm.replace('.groundplot','')});
-      }catch(e){ if(e&&e.name!=='AbortError')dl(blob,nm); }
-    }else{
-      dl(blob,nm);
-      notice('This browser has no share menu — the project file downloaded instead. Attach it to an email or chat.');
-    }
+    if(!sendFile(blob,nm,'application/zip',true)&&!(isTouchDevice()&&navigator.share))
+      notice('This browser has no share menu \u2014 the project file downloaded instead. Attach it to an email or chat.');
   }catch(err){notice('Share failed ('+err.message+').',true);}
   finally{$('shareBtn').disabled=false;$('shareBtn').textContent='Share project…';}
 }
@@ -5018,7 +5071,7 @@ async function exportSHP(){
     zip.file('groundplot-stations.dbf',parts.dbf);
     zip.file('groundplot-stations.prj',parts.prj);
     const blob=await zip.generateAsync({type:'blob'});
-    dl(blob,'groundplot-stations-shp.zip');
+    sendFile(blob,'groundplot-stations-shp.zip','application/zip');
     notice('Shapefile exported (WGS84 points + attributes) — loads in ArcGIS / QGIS.');
   }catch(err){notice('Shapefile export failed ('+err.message+').',true);}
 }
@@ -5145,7 +5198,7 @@ async function exportDOCX(){
     const blob=await zip.generateAsync({type:'blob',
       mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     const nm=($('tbProject').value.trim()||'groundplot-report').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'groundplot-report';
-    dl(blob,nm+'-photo-log.docx');
+    sendFile(blob,nm+'-photo-log.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     notice('Word document exported — title, log table, and photo records with embedded images. Opens in Word and Google Docs.');
   }catch(err){notice('DOCX export failed ('+err.message+').',true);}
   finally{$('docxBtn').disabled=false;$('docxBtn').textContent='DOCX';}
@@ -5193,7 +5246,7 @@ function geojsonText(){
 function exportCSV(){
   if(!proGate())return;
   if(!photos.length){notice('Nothing to export yet.');return;}
-  dl(new Blob([csvText()],{type:'text/csv'}),'groundplot-log.csv');
+  sendFile(new Blob([csvText()],{type:'text/csv'}),'groundplot-log.csv','text/csv');
 }
 function kmlText(){
   const pts=photos.filter(p=>p.lat!=null).map(p=>{
@@ -5304,7 +5357,7 @@ async function exportKMZ(){
     zip.file('doc.kml',kmzDoc(imgNames));
     const out=await zip.generateAsync({type:'blob',mimeType:'application/vnd.google-earth.kmz'});
     const nm=($('tbProject').value.trim()||'groundplot').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'groundplot';
-    dl(out,nm+'-stations.kmz');
+    sendFile(out,nm+'-stations.kmz','application/vnd.google-earth.kmz');
     notice('KMZ saved \u2014 the client double-clicks it and Google Earth opens with your stations, photos and walked path.');
   }catch(err){notice('KMZ failed ('+err.message+').',true);}
   finally{b.disabled=false;b.textContent=bt;}
@@ -5313,13 +5366,13 @@ function exportKML(){
   if(!proGate())return;
   const n=photos.filter(p=>p.lat!=null).length;
   if(!n){notice('No geographic coordinates to export — KML uses map (lat/long) positions.');return;}
-  dl(new Blob([kmlText()],{type:'application/vnd.google-earth.kml+xml'}),'groundplot-stations.kml');
+  sendFile(new Blob([kmlText()],{type:'application/vnd.google-earth.kml+xml'}),'groundplot-stations.kml','application/vnd.google-earth.kml+xml');
 }
 function exportGeoJSON(){
   if(!proGate())return;
   const n=photos.filter(p=>p.lat!=null).length;
   if(!n){notice('No geographic coordinates to export — GeoJSON uses map (lat/lng) positions.');return;}
-  dl(new Blob([geojsonText()],{type:'application/geo+json'}),'groundplot-stations.geojson');
+  sendFile(new Blob([geojsonText()],{type:'application/geo+json'}),'groundplot-stations.geojson','application/geo+json');
 }
 
 /* ================= offline groundwork (no UI yet) =================
@@ -5479,15 +5532,34 @@ function sizeMapForPrint(on){
   }
   if(map)map.invalidateSize({animate:false,pan:false});
 }
+/* What the report figure frames: the stations, plus the walked path only where it
+   is near them. The path records whenever the camera or the location dot is on,
+   so it can hold the drive to site or a GPS jump; framing all of it zoomed a
+   one-spot site out to a 100 km view with the stations lost in one blob. */
+function framePoints(){
+  const st=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
+  const tr=(trackShow&&!isPlanMode())?track.filter(q=>!q.brk&&q.lat!=null).map(q=>[q.lat,q.lng]):[];
+  if(!st.length)return tr;
+  let diag=0;
+  if(st.length>1){
+    const la=st.map(q=>q[0]), ln=st.map(q=>q[1]);
+    diag=distMeters(Math.min(...la),Math.min(...ln),Math.max(...la),Math.max(...ln));
+  }
+  const reach=Math.max(300,diag*0.5); /* metres of path kept around the stations */
+  return st.concat(tr.filter(t=>st.some(q=>distMeters(q[0],q[1],t[0],t[1])<=reach)));
+}
 async function focusMapForPrint(){
   if(!map)return;
-  const pts=photos.map(p=>getPos(p)).filter(Boolean).map(q=>[q.lat,q.lng]);
-  if(trackShow&&!isPlanMode())track.forEach(q=>pts.push([q.lat,q.lng]));
+  const pts=framePoints();
   if(!pts.length)return;
   printSavedView={center:map.getCenter(),zoom:map.getZoom()};
   sizeMapForPrint(true);
-  if(pts.length===1)map.setView(pts[0],17,{animate:false});
-  else map.fitBounds(L.latLngBounds(pts),{padding:[70,70],maxZoom:19,animate:false});
+  const bb=L.latLngBounds(pts);
+  /* one spot (a single pad photographed from the middle): same framing as a single
+     station, so the imagery has detail and the pad has some context around it */
+  if(pts.length===1||distMeters(bb.getSouth(),bb.getWest(),bb.getNorth(),bb.getEast())<60)
+    map.setView(bb.getCenter(),17,{animate:false});
+  else map.fitBounds(bb,{padding:[70,70],maxZoom:19,animate:false});
   /* give the new tiles a beat to arrive so the figure doesn't print grey */
   await new Promise(res=>{
     let done=false;
@@ -5570,6 +5642,261 @@ function cleanupPrintFigures(){
   const d=document.getElementById('printDup'); if(d)d.remove();
   const ps=document.getElementById('sheetPages'); if(ps)ps.remove();
   const cv=document.getElementById('coverPage'); if(cv)cv.remove();
+}
+/* ================= in-app PDF (Send PDF) =================
+   Print / Save as PDF hands the report to the browser's print engine, so the app
+   never gets the file and can't put it on the share menu. Send PDF builds the
+   same report as a real PDF file on the phone instead:
+   1. lay the report out exactly as for printing (same framing, cover, photo sheets),
+   2. copy the page into a hidden, page-wide iframe with the print styles switched
+      on (scripts stripped), so the live app never changes,
+   3. snapshot each report section with html2canvas, slicing the photo log at row
+      boundaries, then write those JPEGs into a small PDF (writer below).
+   Nothing leaves the phone. html2canvas is fetched once and cached by the service
+   worker, so after the first online use this works offline too.
+   Text in this PDF is an image (not selectable); Print / Save as PDF still gives
+   a text PDF on a computer. */
+const H2C_URL='https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js';
+const H2C_SRI='sha384-6qZO6lryREJ+dPJtvG/S58G/8Jm3fc7nfePtV+qTf0t/8rQ5w2BoZQKibkUPIDki'; /* pinned: the CDN must serve exactly this file */
+const PX_PER_MM=96/25.4;
+const PDF_PAGE_MM={'letter-p':[215.9,279.4],'letter-l':[279.4,215.9],'tabloid-l':[431.8,279.4],'a3-l':[420,297]};
+const PDF_MARGIN_MM=12, PDF_FOOT_MM=6;
+function loadScriptOnce(url,integrity){
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=url; s.async=true; s.crossOrigin='anonymous'; if(integrity)s.integrity=integrity;
+    s.onload=()=>res(); s.onerror=()=>{s.remove();rej(new Error('could not load the PDF builder'));};
+    document.head.appendChild(s);
+  });
+}
+async function getHtml2Canvas(){
+  if(!window.html2canvas)await loadScriptOnce(H2C_URL,H2C_SRI);
+  const h=window.html2canvas;
+  const fn=h&&(typeof h==='function'?h:h.default);
+  if(typeof fn!=='function')throw new Error('PDF builder failed to start');
+  return fn;
+}
+/* a static, script-free copy of the page with print styles applied, widthPx wide */
+async function buildPrintFrame(widthPx){
+  const root=document.documentElement.cloneNode(true);
+  /* freeze form values: a cloned input keeps its attribute, not what was typed */
+  const oi=[...document.querySelectorAll('input,textarea,select')];
+  const ci=[...root.querySelectorAll('input,textarea,select')];
+  ci.forEach((el,i)=>{
+    const o=oi[i]; if(!o)return;
+    if(el.tagName==='TEXTAREA')el.textContent=o.value;
+    else if(el.tagName==='SELECT')[...el.options].forEach((op,j)=>{ if(j===o.selectedIndex)op.setAttribute('selected','');else op.removeAttribute('selected'); });
+    else if(el.type==='checkbox'||el.type==='radio'){ if(o.checked)el.setAttribute('checked','');else el.removeAttribute('checked'); }
+    else el.setAttribute('value',o.value);
+  });
+  root.querySelectorAll('script,iframe,#sendModal,#notices').forEach(e=>e.remove());
+  root.querySelectorAll('[onerror],[onload]').forEach(e=>{e.removeAttribute('onerror');e.removeAttribute('onload');});
+  /* print rules on, screen-only rules off */
+  root.querySelectorAll('style').forEach(st=>{
+    st.textContent=st.textContent
+      .replace(/@media\s+print[^{]*\{/g,'@media all{')
+      .replace(/@media\s+screen[^{]*\{/g,'@media not all{')
+      /* phone-width tweaks off: the report keeps its desktop print layout */
+      .replace(/@media\s*\(\s*max-width[^{]*\{/g,'@media not all{');
+  });
+  const extra=document.createElement('style');
+  extra.textContent='html,body{margin:0 !important;padding:0 !important;background:#fff !important;overflow:visible !important}'
+    +'#printFooter,#prevStamp{display:none !important}'
+    +'.stn-icon svg{filter:none !important}'
+    /* a tile caught mid fade-in would come out see-through */
+    +'.leaflet-tile{opacity:1 !important;transition:none !important}';
+  (root.querySelector('head')||root).appendChild(extra);
+  const ifr=document.createElement('iframe');
+  ifr.setAttribute('aria-hidden','true'); ifr.tabIndex=-1;
+  ifr.style.cssText='position:fixed;left:-30000px;top:0;width:'+widthPx+'px;height:1400px;border:0;pointer-events:none';
+  document.body.appendChild(ifr);
+  const doc=ifr.contentDocument;
+  const loaded=new Promise(r=>{ ifr.addEventListener('load',r,{once:true}); setTimeout(r,5000); });
+  doc.open(); doc.write('<!DOCTYPE html>'+root.outerHTML); doc.close();
+  await loaded;
+  const imgs=[...doc.images];
+  await Promise.race([
+    Promise.allSettled(imgs.map(im=>(im.complete&&im.naturalWidth)?null:(im.decode?im.decode():null))),
+    new Promise(r=>setTimeout(r,4000))
+  ]);
+  try{ await Promise.race([doc.fonts.ready,new Promise(r=>setTimeout(r,2000))]); }catch(_){}
+  return ifr;
+}
+/* report sections in print order; each starts a new page */
+function pdfSections(doc){
+  const out=[];
+  ['#coverPage','#sheet','#printDup','#logSection'].forEach(s=>{ const e=doc.querySelector(s); if(e)out.push(e); });
+  doc.querySelectorAll('#sheetPages .photo-sheet').forEach(e=>out.push(e));
+  return out.filter(e=>e.offsetHeight>0&&e.offsetWidth>0);
+}
+/* y positions (px from the element top) where a page may end: below each log body row;
+   plus the table header band so it can repeat on continuation pages */
+function rowBreaks(el){
+  const top=el.getBoundingClientRect().top;
+  const th=el.querySelector('thead');
+  const r=th?th.getBoundingClientRect():null;
+  return {breaks:[...el.querySelectorAll('tbody tr')].map(tr=>tr.getBoundingClientRect().bottom-top).filter(y=>y>0),
+    head:r&&r.height>0?{y:r.top-top,h:r.height}:null};
+}
+function canvasSliceJpeg(src,sy,sh,head){
+  const hh=head?Math.round(head.h):0;
+  const c=document.createElement('canvas');
+  c.width=src.width; c.height=Math.max(1,Math.round(sh)+hh);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  if(hh)ctx.drawImage(src,0,Math.round(head.y),src.width,hh,0,0,c.width,hh);
+  ctx.drawImage(src,0,Math.round(sy),src.width,Math.round(sh),0,hh,c.width,Math.round(sh));
+  const h=c.height;
+  return new Promise((res,rej)=>c.toBlob(b=>{
+    c.width=c.height=0;
+    if(!b)return rej(new Error('could not encode a page'));
+    b.arrayBuffer().then(ab=>res({bytes:new Uint8Array(ab),w:src.width,h}),rej);
+  },'image/jpeg',0.85));
+}
+/* ---- minimal PDF writer: one JPEG per page + a text footer ---- */
+function pdfText(s){
+  const map={'—':'-','–':'-','‘':"'",'’':"'",'“':'"','”':'"','…':'...','•':'·'};
+  let out='';
+  for(const ch of String(s||'')){
+    let c=map[ch]||ch;
+    for(const k of c){
+      const code=k.charCodeAt(0);
+      const b=(code>=32&&code<127)||(code>=160&&code<256)?k:'?';
+      out+=(b==='('||b===')'||b==='\\')?'\\'+b:b;
+    }
+  }
+  return out;
+}
+function buildPdfBlob(pages,pageWmm,pageHmm,info){
+  const pt=mm=>mm*72/25.4;
+  const W=pt(pageWmm), H=pt(pageHmm), M=pt(PDF_MARGIN_MM);
+  const enc=s=>{ const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255; return u; };
+  const parts=[]; let len=0; const offs=[];
+  const push=u=>{ parts.push(u); len+=u.length; };
+  const n=pages.length;
+  /* objects: 1 catalog, 2 pages, 3 font, 4 info, then per page: page, content, image */
+  const pageObj=i=>5+i*3;
+  push(enc('%PDF-1.4\n%âãÏÓ\n'));
+  const obj=(num,body,stream)=>{
+    offs[num]=len;
+    if(stream){
+      push(enc(num+' 0 obj\n'+body.replace('%LEN%',String(stream.length))+'\nstream\n'));
+      push(stream); push(enc('\nendstream\nendobj\n'));
+    }else push(enc(num+' 0 obj\n'+body+'\nendobj\n'));
+  };
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>pageObj(i)+' 0 R').join(' ')+'] >>');
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(4,'<< /Title ('+pdfText(info.title)+') /Producer (GroundPlot) /Creator (GroundPlot '+pdfText(APP_VERSION)+') >>');
+  pages.forEach((pg,i)=>{
+    const p=pageObj(i);
+    /* fit the image in the content box, top-aligned */
+    const boxW=W-2*M, boxH=H-2*M-pt(PDF_FOOT_MM);
+    let iw=boxW, ih=boxW*pg.h/pg.w;
+    if(ih>boxH){ iw=iw*boxH/ih; ih=boxH; }
+    const x=M+(boxW-iw)/2, y=H-M-ih;
+    const f=v=>v.toFixed(2);
+    const fy=M+pt(1.5);
+    let cs='q '+f(iw)+' 0 0 '+f(ih)+' '+f(x)+' '+f(y)+' cm /Im0 Do Q\n'
+      +'q 0.75 0.78 0.8 RG 0.5 w '+f(M)+' '+f(fy+pt(3.5))+' m '+f(W-M)+' '+f(fy+pt(3.5))+' l S Q\n'
+      +'BT /F1 7.5 Tf 0.37 0.42 0.46 rg '+f(M)+' '+f(fy)+' Td ('+pdfText(info.left)+') Tj ET\n';
+    const right=pdfText((info.right?info.right+'  ·  ':'')+'Page '+(i+1)+' of '+n);
+    /* Helvetica averages ~0.5em per glyph: close enough to right-align a footer */
+    cs+='BT /F1 7.5 Tf 0.37 0.42 0.46 rg '+f(W-M-right.length*7.5*0.5)+' '+f(fy)+' Td ('+right+') Tj ET\n';
+    obj(p,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+f(W)+' '+f(H)+'] /Resources << /Font << /F1 3 0 R >> /XObject << /Im0 '+(p+2)+' 0 R >> >> /Contents '+(p+1)+' 0 R >>');
+    const csb=enc(cs);
+    obj(p+1,'<< /Length %LEN% >>',csb);
+    obj(p+2,'<< /Type /XObject /Subtype /Image /Width '+pg.w+' /Height '+pg.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %LEN% >>',pg.bytes);
+  });
+  const total=5+n*3;
+  const xref=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 4 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  push(enc(x));
+  return new Blob(parts,{type:'application/pdf'});
+}
+/* a PDF is a snapshot: give every visible map tile layer time to finish (field
+   connections are slow), capped so a dead connection can't hang the button */
+function waitForMapTiles(ms){
+  if(!map)return Promise.resolve();
+  const ls=[]; map.eachLayer(l=>{ if(l instanceof L.GridLayer&&l.isLoading&&l.isLoading())ls.push(l); });
+  if(!ls.length)return Promise.resolve();
+  return Promise.race([
+    Promise.all(ls.map(l=>new Promise(r=>{ l.once('load',r); if(!l.isLoading())r(); }))),
+    new Promise(r=>setTimeout(r,ms))
+  ]).then(()=>new Promise(r=>setTimeout(r,300))); /* let the last tiles paint */
+}
+function pdfFileName(){
+  const nm=($('tbProject').value.trim()||'groundplot').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'groundplot';
+  return nm+'-photo-location-plan.pdf';
+}
+function pdfBtnLabel(){ return isTouchDevice()?'Send PDF':'Download PDF'; }
+var pdfBusy=false; /* var: read by the toolbar refresh, which can run before this line */
+async function buildReportPDF(onStep){
+  const h2c=await getHtml2Canvas();
+  const pageMM=PDF_PAGE_MM[reportCfg.paper]||PDF_PAGE_MM['letter-p'];
+  const widthPx=Math.round((pageMM[0]-2*PDF_MARGIN_MM)*PX_PER_MM);
+  const boxHpx=(pageMM[1]-2*PDF_MARGIN_MM-PDF_FOOT_MM)*PX_PER_MM;
+  let ifr=null;
+  try{
+    await focusMapForPrint();
+    await waitForMapTiles(8000);
+    preparePrintFigures();
+    await waitForPrintImages();
+    const info={title:document.title, left:$('pfLeft').textContent, right:$('pfRight').textContent};
+    ifr=await buildPrintFrame(widthPx);
+    const secs=pdfSections(ifr.contentDocument);
+    if(!secs.length)throw new Error('nothing to put in the report');
+    const pages=[];
+    const scale=2;
+    for(let i=0;i<secs.length;i++){
+      if(onStep)onStep(i+1,secs.length);
+      const el=secs[i];
+      const can=await h2c(el,{scale,useCORS:true,backgroundColor:'#ffffff',logging:false,imageTimeout:10000,
+        windowWidth:widthPx,width:Math.ceil(el.getBoundingClientRect().width),height:Math.ceil(Math.max(el.scrollHeight,el.getBoundingClientRect().height))+2});
+      const hPx=can.height/scale;
+      if(el.id==='logSection'&&hPx>boxHpx*1.02){
+        /* long photo log: cut between rows so no row is split across pages,
+           and repeat the column headings at the top of each continuation page */
+        const rb=rowBreaks(el); let start=0, first=true;
+        while(start<hPx-1){
+          const room=first?boxHpx:boxHpx-(rb.head?rb.head.h:0);
+          let end=start+room;
+          if(end<hPx){
+            const fit=rb.breaks.filter(y=>y>start+20&&y<=end);
+            if(fit.length)end=fit[fit.length-1];
+          }else end=hPx;
+          const head=(!first&&rb.head)?{y:rb.head.y*scale,h:rb.head.h*scale}:null;
+          pages.push(await canvasSliceJpeg(can,start*scale,(end-start)*scale,head));
+          start=end; first=false;
+        }
+      }else{
+        pages.push(await canvasSliceJpeg(can,0,can.height));
+      }
+      can.width=can.height=0;
+    }
+    return buildPdfBlob(pages,pageMM[0],pageMM[1],info);
+  }finally{
+    if(ifr)ifr.remove();
+    cleanupPrintFigures();
+    endProPreview();
+    restorePrintView();
+  }
+}
+async function sendPDF(){
+  if(pdfBusy)return;
+  if(!hasContent()){notice('Nothing to send yet — add photos or draw on the map first.');return;}
+  const b=$('pdfBtn');
+  pdfBusy=true; b.disabled=true; b.textContent='Building PDF…';
+  try{
+    const blob=await buildReportPDF((i,n)=>{ b.textContent='Building PDF… '+i+'/'+n; });
+    sendFile(blob,pdfFileName(),'application/pdf');
+  }catch(err){
+    notice('Could not build the PDF ('+err.message+'). If this is the first time, connect once so the PDF builder can download; Print / Save as PDF still works.',true);
+  }finally{
+    pdfBusy=false; b.disabled=!hasContent(); b.textContent=pdfBtnLabel();
+  }
 }
 /* ---- photo sheets (Pro): one appendix page per photo ---- */
 function sheetsOn(){ try{return localStorage.getItem('sl_sheets')==='1';}catch(_){return false;} }
@@ -5859,6 +6186,12 @@ function buildPhotoSheets(){
   $('copyKeyBtn').addEventListener('click',copyProKey);
   $('proActivate').addEventListener('click',activateKey);
   $('proClose').addEventListener('click',()=>{ $('proModal').hidden=true; });
+  $('pdfBtn').textContent=pdfBtnLabel();
+  $('pdfBtn').addEventListener('click',sendPDF);
+  $('sendShare').addEventListener('click',sendShareTap);
+  $('sendDl').addEventListener('click',()=>{ const ps=pendingSend; if(ps)dl(ps.blob,ps.name); closeSend(); });
+  $('sendClose').addEventListener('click',closeSend);
+  $('sendModal').addEventListener('click',e=>{ if(e.target===$('sendModal'))closeSend(); });
   $('proBuy').href=PURCHASE_URL;
 
   /* site diagram stage */
