@@ -909,6 +909,100 @@ body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
   #summary{color:#C9D2D6}
 }
 
+/* undo bar */
+#undoBar{
+  position:fixed;left:50%;bottom:20px;z-index:2100;transform:translate(-50%,12px);opacity:0;
+  display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);
+  background:var(--ink);color:#fff;border-radius:8px;padding:8px 8px 8px 16px;
+  box-shadow:0 6px 20px rgba(15,20,24,.35);font-family:var(--sans);font-size:14px;
+  transition:opacity .18s ease,transform .18s ease;
+}
+#undoBar.in{opacity:1;transform:translate(-50%,0)}
+#undoBar[hidden]{display:none}
+#undoMsg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undoBtn{
+  flex:none;background:none;border:1.5px solid var(--orange);color:#FF9A52;border-radius:5px;
+  font-family:var(--head);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+  min-height:40px;padding:6px 14px;cursor:pointer;
+}
+@media screen and (max-width:760px){ #undoBar{bottom:calc(92px + env(safe-area-inset-bottom))} }
+
+/* station sheet (phones) */
+#stnSheet[hidden]{display:none}
+#stnSheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:1960;max-height:78vh;max-height:78svh;overflow-y:auto;
+  background:var(--white);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;
+  box-shadow:0 -8px 28px rgba(15,20,24,.35);padding:22px 16px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .2s ease;
+}
+#stnSheet.in{transform:none}
+#stnSheet .dr-grab{display:block;position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+#stnSheetX{position:absolute;top:10px;right:8px;width:44px;height:44px;border:none;background:none;font-size:18px;color:var(--ink-soft);cursor:pointer}
+#stnSheet .stn-pop img{width:100%;max-height:38vh;max-height:38svh;object-fit:contain;background:#111;border-radius:6px}
+#stnSheet .stn-pop .t{font-size:18px;margin-top:10px;padding-right:40px}
+#stnSheet .stn-pop .m{font-size:12.5px}
+#stnSheet .sc-desc{font-size:16px;padding:10px 12px;margin-top:10px}
+#stnSheet .sp-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#stnSheet .sp-btns button{min-height:48px;font-size:14px}
+#stnSheet .gmap-link{font-size:13px;padding:10px 0 0}
+
+/* dark mode (follows the phone): the desk goes dark, the report sheet stays paper-white
+   because that is what prints. Screen only, so print and Send PDF never see it. */
+@media screen and (prefers-color-scheme:dark){
+  body{
+    background-color:#12181D;color:#DCE3E0;
+    background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  }
+  header{background:#0B1014}
+  #actionBar{background:#12181D}
+  .ab-btn{background:#1C252C;color:#E8ECEA;border-color:#3E4D57}
+  .ab-btn:hover{background:#25313A}
+  #pdfBtn{background:var(--orange);border-color:var(--orange);color:#fff}
+  #moreBtn[aria-expanded="true"]{background:#E8ECEA;color:#12181D}
+  #dropzone{background:#1A2228;border-color:#51616C;color:#DCE3E0}
+  #dropzone .dz-hint{color:#AEB9BF}
+  #dropzone .dz-priv{color:#9DB896}
+  .notice{background:#1C252C;border-color:#3E4D57;color:#C9D2D6}
+  .notice.err{background:#3A1E12;border-color:#C24A18;color:#FFC9AE}
+  #sheet{border-color:#000;box-shadow:0 4px 18px rgba(0,0,0,.5);color:var(--ink)}
+  #logSection h2{color:#E8ECEA;border-bottom-color:#51616C}
+  #logFilter{background:#1C252C;border-color:#3E4D57;color:#E8ECEA}
+  #filterCount,#repCount{color:#AEB9BF !important}
+  .pin-btn{background:#1C252C}
+  .log-scroll{background:#1A2228;border-color:#3E4D57}
+  #log th{background:#1C252C;color:#AEB9BF;border-bottom-color:#51616C}
+  #log td{border-bottom-color:#2C3840;color:#DCE3E0}
+  #log .stn-num{background:#E8ECEA;color:#12181D}
+  .desc-in,.brg-in{background:#12181D;border-color:#3E4D57;color:#E8ECEA}
+  .ord-btns button{background:#1C252C;border-color:#3E4D57;color:#AEB9BF}
+  #emptyLog{color:#8A979F}
+  footer{color:#6E7C85}
+  #drawer{background:#151C21;border-color:#000}
+  .dr-head{background:#0B1014}
+  .dr-tabs{background:#1C252C;border-color:#51616C}
+  .dr-tab{color:#DCE3E0;border-left-color:#3E4D57}
+  .dr-tab[aria-selected="true"]{background:#E8ECEA;color:#12181D}
+  #drawer .menu{background:#1C252C;border-color:#2C3840}
+  #drawer .menu .btn{color:#E8ECEA;border-bottom-color:#2C3840}
+  #drawer .menu .btn:hover{background:#25313A}
+  #drawer .menu .btn.danger{color:#FF8A5C}
+  .dr-quick .btn,.dr-foot .btn{background:#1C252C;color:#E8ECEA;border-color:#51616C}
+  .dr-foot{border-top-color:#2C3840}
+  #stnSheet{background:#151C21;border-top-color:#000;color:#DCE3E0}
+  #stnSheet .stn-pop .m{color:#AEB9BF}
+  #stnSheet .sc-desc{background:#12181D;border-color:#3E4D57;color:#E8ECEA}
+  #stnSheet .sp-btns button{background:#1C252C;color:#E8ECEA;border-color:#51616C}
+}
+@media screen and (prefers-color-scheme:dark) and (max-width:760px){
+  #actionBar{background:#0B1014}
+  .ab-btn{background:none;border:none}
+  #pdfBtn{background:none;color:#FF9A52}
+  #log tr{background:#1A2228;border-color:#2C3840;border-left-color:#E8ECEA}
+  #log tr.no-rep{border-left-color:#51616C}
+  .log-scroll{background:none}
+  #tbToggle{background:var(--paper-2)}
+}
+
 /* ---------- print ---------- */
 @media print{
   body{padding-bottom:12mm}
@@ -1065,6 +1159,17 @@ body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
       <span>Menu</span>
     </button>
   </nav>
+
+  <div id="stnSheet" class="no-print" role="dialog" aria-label="Station details" hidden>
+    <div class="dr-grab" aria-hidden="true"></div>
+    <button id="stnSheetX" type="button" aria-label="Close station details">✕</button>
+    <div id="stnSheetBody"></div>
+  </div>
+
+  <div id="undoBar" class="no-print" role="status" aria-live="polite" hidden>
+    <span id="undoMsg"></span>
+    <button id="undoBtn" type="button">Undo</button>
+  </div>
 
   <!-- everything else lives in one menu: a bottom sheet on phones, a side panel on wider screens -->
   <div id="drawerScrim" class="no-print" hidden></div>
@@ -1865,6 +1970,10 @@ function buildMap(){
   markerLayer=L.layerGroup().addTo(map);
   targetLayer=null;
   map.on('click',onMapClick);
+  map.on('click',()=>closeStnSheet());
+  /* anything that closes the map card also closes the phone sheet */
+  const _closePopup=map.closePopup.bind(map);
+  map.closePopup=function(){ closeStnSheet(); return _closePopup.apply(null,arguments); };
   figSetup();
   refreshClustersAndMarkers();
   fitToStations();
@@ -2229,6 +2338,7 @@ function addMarker(p){
     }else{
       if(peek){ openPeek(p.marker.getLatLng(),stationPopupHTML(p,true)); return; }
       peekPopup=null;
+      if(useStnSheet()){ openStnSheet(p); return; }
       const el=stationCardEl(p);
       const pop=L.popup({maxWidth:250}).setLatLng(p.marker.getLatLng())
         .setContent(el).openOn(map);
@@ -2494,6 +2604,22 @@ function stationCardEl(p){
   }
   return el;
 }
+/* ---- phones: a station's card slides up from the bottom instead of a small map popup ---- */
+function useStnSheet(){ try{ return !!(window.matchMedia&&window.matchMedia('(max-width:760px)').matches); }catch(_){ return false; } }
+function openStnSheet(p){
+  if(map)map.closePopup(); /* also closes any sheet already open */
+  const sh=$('stnSheet'); if(!sh)return;
+  const el=stationCardEl(p);
+  $('stnSheetBody').replaceChildren(el);
+  sh._el=el; sh.hidden=false;
+  requestAnimationFrame(()=>sh.classList.add('in'));
+}
+function closeStnSheet(){
+  const sh=$('stnSheet'); if(!sh||sh.hidden)return;
+  sh.classList.remove('in'); sh.hidden=true;
+  const el=sh._el; sh._el=null; $('stnSheetBody').replaceChildren();
+  if(el&&el._dirty)renumberAndRender(); /* description edited in the sheet → refresh the log */
+}
 function stationPopupHTML(p,peek){
   const pos=getPos(p);
   let img;
@@ -2584,10 +2710,24 @@ function pathToggle(){
     setTimeout(()=>{ if(d.parentNode)d.remove(); },9000);
   }
 }
+/* ---- field niceties: haptic tick + keep the screen on while capturing or following the dot ---- */
+function buzz(pattern){ try{ if(navigator.vibrate)navigator.vibrate(pattern); }catch(_){ } }
+let wakeLock=null;
+async function updateWakeLock(){
+  const want=!!(camStream||locWatch!=null)&&document.visibilityState==='visible';
+  try{
+    if(want&&!wakeLock&&navigator.wakeLock){
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{ wakeLock=null; });
+    }else if(!want&&wakeLock){ const w=wakeLock; wakeLock=null; await w.release(); }
+  }catch(_){ wakeLock=null; } /* battery saver or an unsupported browser: carry on */
+}
+document.addEventListener('visibilitychange',updateWakeLock);
 function locReset(){
   if(locWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(locWatch);
   locWatch=null; locDot=null; locCirc=null; locFirst=true;
   const b=$('locBtn'); if(b)b.classList.remove('on');
+  updateWakeLock();
 }
 function locToggle(){
   if(locWatch!=null){
@@ -2600,6 +2740,7 @@ function locToggle(){
   if(!navigator.geolocation){notice('Location isn\u2019t available in this browser.',true);return;}
   $('locBtn').classList.add('on');
   locFirst=true;
+  setTimeout(updateWakeLock,0);
   locWatch=navigator.geolocation.watchPosition(pos=>{
     if(!map)return;
     const ll=[pos.coords.latitude,pos.coords.longitude];
@@ -2818,7 +2959,7 @@ document.addEventListener('keydown',e=>{
   }
   if(typeof closeCapture==='function')closeCapture();
   if(typeof closeLightbox==='function')closeLightbox();
-  closeDrawer();
+  closeDrawer(); closeStnSheet();
   const pm=document.getElementById('proModal'); if(pm)pm.hidden=true;
   const om=document.getElementById('offModal'); if(om)om.hidden=true;
   const pj=document.getElementById('projModal'); if(pj)pj.hidden=true;
@@ -2979,12 +3120,14 @@ function buildRow(p){
   del.type='button'; del.className='del-btn'; del.textContent='✕';
   del.title='Remove this photo'; del.setAttribute('aria-label','Remove station '+p.station);
   del.addEventListener('click',()=>{
-    if(!confirm('Remove Station '+p.station+' ('+p.name+') from the project?'))return;
     if(p.marker&&markerLayer)markerLayer.removeLayer(p.marker);
-    URL.revokeObjectURL(p.url);
-    photos.splice(photos.indexOf(p),1);
+    const idx=photos.indexOf(p), stn=p.station;
+    photos.splice(idx,1);
     renumberAndRender();
-    notice('Station removed. Remaining photos renumbered.');
+    /* no "are you sure?": it happens now, with a few seconds to take it back */
+    offerUndo('Station '+stn+' removed',
+      ()=>{ photos.splice(Math.min(idx,photos.length),0,p); renumberAndRender(); },
+      ()=>{ URL.revokeObjectURL(p.url); });
   });
   const moveBy=d=>movePhoto(photos.indexOf(p),photos.indexOf(p)+d);
   /* drag the station disc to reorder (arrows stay for precision) */
@@ -3375,6 +3518,7 @@ async function openCapture(){
     return;
   }
   closeLightbox();
+  updateWakeLock();
   /* some phones remember digital zoom on the camera track — reset to 1× */
   try{
     const vt=camStream.getVideoTracks()[0];
@@ -3559,7 +3703,7 @@ async function switchLensDevice(i){
   }catch(err){ notice('Could not switch lens ('+err.name+').',true); return; }
   camDevIdx=i;
   if(camStream)camStream.getTracks().forEach(t=>t.stop());
-  camStream=s; $('camVideo').srcObject=s;
+  camStream=s; $('camVideo').srcObject=s; updateWakeLock();
   buildLensControls();
 }
 /* ---- retake mode: ghost the original shot + guide back to the spot ---- */
@@ -3665,7 +3809,7 @@ async function camReacquire(){
   }catch(_){ return; /* keep the old stream rather than dying on rotate */ }
   if(!camStream){ s.getTracks().forEach(t=>t.stop()); return; } /* closed while waiting */
   camStream.getTracks().forEach(t=>t.stop());
-  camStream=s; $('camVideo').srcObject=s;
+  camStream=s; $('camVideo').srcObject=s; updateWakeLock();
   buildLensControls();
 }
 /* pinch-to-zoom on the viewfinder */
@@ -3717,6 +3861,7 @@ function camPinchEnd(e){
 function camBlockGesture(e){ e.preventDefault(); }
 function closeCapture(){
   if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  updateWakeLock();
   if(camWatchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(camWatchId);camWatchId=null;}
   if(camOrientHandler){window.removeEventListener(camOrientEvent,camOrientHandler);camOrientHandler=null;}
   const ov=$('camOverlay');
@@ -3792,6 +3937,7 @@ async function shootStation(){
   }
   camLastP=p; const cm=$('camMic'); if(cm)cm.hidden=false;
   const f=$('camFlash'); f.style.opacity='0.9'; setTimeout(()=>{f.style.opacity='0';},120);
+  buzz(pos?40:[40,80,40]); /* one buzz saved; a double buzz = saved without a GPS fix */
   const t=$('camToast');
   t.textContent=(retakeTarget?'Repeat of station '+retakeTarget.station+' \u2713 (now station '+p.station+')'
     :'Station '+p.station+' \u2713')+(pos?'':' \u2014 no GPS fix, place it on the map');
@@ -3801,11 +3947,9 @@ async function shootStation(){
 /* ================= clear ================= */
 function clearAll(){
   if(!hasContent())return;
-  if(!confirm(photos.length
-    ?('Remove all '+photos.length+' photos and reset the plan?')
-    :'Clear the map markup and start fresh?'))return;
   disarmPlace();
-  for(const p of photos)URL.revokeObjectURL(p.url);
+  const was={photos:photos.slice(), manualOrder, figAnn:figAnn.slice(), track:track.slice(), trackShow, targets:targets.slice()};
+  const n=photos.length;
   photos=[];
   manualOrder=false;
   figAnn=[]; if(fig.layer)fig.layer.clearLayers();
@@ -3816,6 +3960,34 @@ function clearAll(){
   renumberAndRender();
   /* clears the OPEN project only (other projects are untouched) — and sticks */
   scheduleAutosave(true); flushAutosave();
+  offerUndo(n?('Project cleared · '+n+' photo'+(n===1?'':'s')+' removed'):'Map markup cleared',
+    ()=>{
+      photos=was.photos; manualOrder=was.manualOrder; figAnn=was.figAnn;
+      track=was.track; trackShow=was.trackShow; updateTrackLine();
+      targets=was.targets; renderTargets(); renderFigAnn();
+      renumberAndRender(); scheduleAutosave(true); flushAutosave();
+    },
+    ()=>{ for(const p of was.photos)URL.revokeObjectURL(p.url); });
+}
+/* ---- undo bar: destructive taps act at once and can be taken back for a few seconds ---- */
+let undoState=null;
+function offerUndo(msg,undoFn,commitFn){
+  finishUndo();
+  const bar=$('undoBar'); if(!bar){ if(commitFn)commitFn(); return; }
+  $('undoMsg').textContent=msg;
+  bar.hidden=false; requestAnimationFrame(()=>bar.classList.add('in'));
+  undoState={undoFn,commitFn,timer:setTimeout(finishUndo,7000)};
+}
+function hideUndo(){ const bar=$('undoBar'); if(bar){ bar.classList.remove('in'); bar.hidden=true; } }
+function finishUndo(){
+  if(!undoState)return;
+  const u=undoState; undoState=null; clearTimeout(u.timer); hideUndo();
+  if(u.commitFn)u.commitFn();
+}
+function runUndo(){
+  if(!undoState)return;
+  const u=undoState; undoState=null; clearTimeout(u.timer); hideUndo();
+  u.undoFn(); buzz(15);
 }
 
 /* ================= save / reopen project (.groundplot) ================= */
@@ -7204,7 +7376,7 @@ function cleanupPrintFigures(){
    worker, so after the first online use this works offline too.
    Text in this PDF is an image (not selectable); Print / Save as PDF still gives
    a text PDF on a computer. */
-const H2C_URL='vendor/html2canvas-pro.min.js';
+const H2C_URL='./vendor/html2canvas-pro.min.js';
 const H2C_SRI='sha384-6qZO6lryREJ+dPJtvG/S58G/8Jm3fc7nfePtV+qTf0t/8rQ5w2BoZQKibkUPIDki'; /* pinned: the CDN must serve exactly this file */
 const PX_PER_MM=96/25.4;
 const PDF_PAGE_MM={'letter-p':[215.9,279.4],'letter-l':[279.4,215.9],'tabloid-l':[431.8,279.4],'a3-l':[420,297]};
@@ -7533,6 +7705,13 @@ function buildPhotoSheets(){
   $('hdrProj').addEventListener('click',()=>$('projBtn').click());
   $('tbProject').addEventListener('input',updateHdrProj);
   $('addPhotosBtn').addEventListener('click',()=>$('fileInput').click());
+  $('undoBtn').addEventListener('click',runUndo);
+  $('stnSheetX').addEventListener('click',closeStnSheet);
+  /* a button in the sheet (Move, Retake, Photo, In log, Maps) hands off: close after it runs */
+  $('stnSheetBody').addEventListener('click',e=>{ if(e.target.closest('button,a'))setTimeout(closeStnSheet,0); });
+  let sy0=null;
+  $('stnSheet').addEventListener('touchstart',e=>{ sy0=e.target.closest('.dr-grab,.stn-pop .t,.stn-pop img')?e.touches[0].clientY:null; },{passive:true});
+  $('stnSheet').addEventListener('touchend',e=>{ if(sy0!=null&&e.changedTouches[0].clientY-sy0>50)closeStnSheet(); sy0=null; },{passive:true});
   $('legendBar').addEventListener('click',()=>$('legendBar').classList.toggle('open'));
   $('tbToggle').addEventListener('click',()=>{
     const open=!$('sheet').classList.contains('tb-open');
@@ -7914,6 +8093,21 @@ function buildPhotoSheets(){
   $('tbDate').addEventListener('input',scheduleAutosave);
 
   $('captureBtn').addEventListener('click',openCapture);
+  /* home-screen shortcuts (long-press the icon): ?action=capture / ?action=projects */
+  try{
+    const qs=new URLSearchParams(location.search), act=qs.get('action');
+    if(act){
+      history.replaceState(null,'',location.pathname+location.hash);
+      setTimeout(()=>{ if(act==='capture')openCapture(); else if(act==='projects')$('projBtn').click(); },400);
+    }
+  }catch(_){ }
+  /* installed app on a computer: double-clicking a .groundplot file opens it here */
+  if('launchQueue' in window&&window.launchQueue.setConsumer){
+    window.launchQueue.setConsumer(async params=>{
+      const h=params&&params.files&&params.files[0]; if(!h)return;
+      try{ await openProjectFile(await h.getFile()); }catch(err){ notice('Could not open that project file ('+(err&&err.message||err)+').',true); }
+    });
+  }
   $('camClose').addEventListener('click',closeCapture);
   $('camCal').addEventListener('click',calibrateCompass);
   $('camShutter').addEventListener('click',shootStation);

@@ -99,5 +99,45 @@ const inLog=[...document.querySelectorAll('.leaflet-popup .sp-btns button')].fin
 assert(!!inLog,'station card has an In log button');
 inLog.click();
 assert(scrolled&&row.classList.contains('row-flash'),'In log scrolls to the row and flashes it');
+/* libraries ship with the app */
+const src=fs.readFileSync(APP+'/index.html','utf8'), sw=fs.readFileSync(APP+'/sw.js','utf8');
+assert(!/<script src="https:|<link rel="stylesheet" href="https:\/\/cdnjs/.test(src),'no CDN script or Leaflet CSS tags left');
+['leaflet.min.js','leaflet.min.css','jszip.min.js','exifr.full.umd.min.js','html2canvas-pro.min.js','pdf.min.js','pdf.worker.min.js','qrcode.min.js','images/layers.png']
+  .forEach(f=>assert(fs.existsSync(APP+'/vendor/'+f),'vendor/'+f+' is shipped'));
+assert(/\.\/vendor\/leaflet\.min\.js/.test(sw)&&!/cdnjs/.test(sw),'service worker precaches the bundled libraries');
+
+/* undo instead of "are you sure?" */
+let asked=0; window.confirm=()=>{asked++;return true;};
+const n0=window._groundplot.photos.length;
+document.querySelector('#logBody tr .del-btn').click();
+assert(asked===0&&window._groundplot.photos.length===n0-1,'remove station acts at once, no dialog');
+assert(!$('undoBar').hidden&&/removed/.test($('undoMsg').textContent),'undo bar offers it back');
+$('undoBtn').click();
+assert(window._groundplot.photos.length===n0&&$('undoBar').hidden,'Undo puts the station back');
+$('clearBtn').disabled=false; $('clearBtn').click();
+assert(asked===0&&window._groundplot.photos.length===0,'clear project acts at once');
+$('undoBtn').click();
+assert(window._groundplot.photos.length===n0,'Undo restores the cleared project');
+
+/* station sheet on phones */
+window.matchMedia=q=>({matches:/max-width:760px/.test(q),addListener(){},removeListener(){}});
+window._groundplot.map.closePopup();
+const p0=window._groundplot.photos[0];
+p0.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
+assert(!$('stnSheet').hidden&&$('stnSheet').querySelector('.sp-btns')&&!document.querySelector('.leaflet-popup .sp-btns'),'phones: station card opens as a bottom sheet');
+$('stnSheet').querySelector('.sc-desc').value='culvert outlet';
+$('stnSheet').querySelector('.sc-desc').dispatchEvent(new window.Event('input'));
+$('stnSheetX').click();
+assert($('stnSheet').hidden&&p0.desc==='culvert outlet','sheet closes and keeps the edit');
+p0.marker.fire('click'); await new Promise(r=>setTimeout(r,40));
+window._groundplot.map.closePopup();
+assert($('stnSheet').hidden,'closing map cards closes the sheet too');
+
+/* field niceties */
+assert(/navigator\.wakeLock\.request\('screen'\)/.test(src)&&/buzz\(pos\?40/.test(src),'screen wake lock + capture buzz are wired');
+const man=JSON.parse(fs.readFileSync(APP+'/manifest.webmanifest','utf8'));
+assert(man.shortcuts&&man.shortcuts.map(s=>s.url).join()==='./?action=capture,./?action=projects','home-screen shortcuts');
+assert(man.file_handlers&&JSON.stringify(man.file_handlers).includes('.groundplot'),'.groundplot files open in the installed app');
+assert(/prefers-color-scheme:dark/.test(css)&&/@media screen and \(prefers-color-scheme:dark\)/.test(css),'dark mode is screen-only');
 console.log(fails?fails+' FAILURES':'UI LAYOUT TESTS PASS');
 window.close(); server.close(); process.exit(fails?1:0);
