@@ -139,5 +139,40 @@ const man=JSON.parse(fs.readFileSync(APP+'/manifest.webmanifest','utf8'));
 assert(man.shortcuts&&man.shortcuts.map(s=>s.url).join()==='./?action=capture,./?action=projects','home-screen shortcuts');
 assert(man.file_handlers&&JSON.stringify(man.file_handlers).includes('.groundplot'),'.groundplot files open in the installed app');
 assert(/prefers-color-scheme:dark/.test(css)&&/@media screen and \(prefers-color-scheme:dark\)/.test(css),'dark mode is screen-only');
+/* photo log: needs notes */
+const G=window._groundplot;
+G.photos.forEach(x=>{x.desc='';});
+window.addCapturedPhoto(blob,{coords:{latitude:53.5002,longitude:-113.5001,accuracy:5}},180,new Date(2026,6,11,9,5,0));
+await new Promise(r=>setTimeout(r,60));
+const nn=$('needNotesBtn');
+assert(!nn.hidden&&/^2 need notes/.test(nn.textContent),'chip counts stations with no notes ('+nn.textContent+')');
+assert(document.querySelectorAll('#logBody tr.no-notes').length===2,'empty cards are flagged');
+nn.click();
+const firstEmpty=document.querySelector('#logBody tr.no-notes td:nth-child(3) .desc-in');
+assert(document.activeElement===firstEmpty,'Next jumps into the first empty description');
+firstEmpty.value='culvert inlet, looking north'; firstEmpty.dispatchEvent(new window.Event('input',{bubbles:true}));
+await new Promise(r=>setTimeout(r,60));
+assert(/^1 needs notes/.test(nn.textContent),'count drops as notes are written');
+
+/* quick phrases */
+firstEmpty.dispatchEvent(new window.FocusEvent('focusout',{bubbles:true}));
+const other=document.querySelector('#logBody tr.no-notes td:nth-child(3) .desc-in');
+other.focus(); other.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true}));
+const chips=[...document.querySelectorAll('#phraseBar .phrase')].map(b=>b.textContent);
+assert(!$('phraseBar').hidden&&chips.includes('culvert inlet, looking north'),'past descriptions are offered as chips');
+document.querySelector('#phraseBar .phrase').dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true,cancelable:true}));
+assert(other.value==='culvert inlet, looking north','tapping a chip fills the description');
+assert(/culvert inlet/.test(window.localStorage.getItem('gp_phrases')||''),'phrases are remembered for next time');
+
+/* photo view steps between stations with notes underneath */
+window.openLightbox(G.photos[0]);
+assert($('lbPrev').disabled&&!$('lbNext').disabled,'first station: only Next');
+$('lbNext').click();
+assert($('lbStn').textContent==='2','Next moves to station 2');
+$('lbDesc').value='gate'; $('lbDesc').dispatchEvent(new window.Event('input'));
+$('lbPrev').click();
+assert($('lbStn').textContent==='1'&&G.photos[1].desc==='gate','notes typed in the photo view are kept');
+document.getElementById('lbDone').click();
+assert(document.querySelector('#logBody tr[data-pid="'+G.photos[1].id+'"] td:nth-child(3) .desc-in').value==='gate','and show in the log');
 console.log(fails?fails+' FAILURES':'UI LAYOUT TESTS PASS');
 window.close(); server.close(); process.exit(fails?1:0);
