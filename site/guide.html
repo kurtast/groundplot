@@ -122,7 +122,7 @@ footer a{color:#E8ECEA}
 
 <section id="camera">
   <h2>2 · Capturing photos</h2>
-  <p>Tap the big orange <b>Capture station</b> button. Each shot becomes a numbered station pinned at your GPS position, with an arrow showing the compass direction you faced.</p>
+  <p>Tap the big orange <b>Capture station</b> button (on a phone, the round orange camera in the middle of the bottom bar). Each shot becomes a numbered station pinned at your GPS position, with an arrow showing the compass direction you faced.</p>
   <h3>The camera screen</h3>
   <ul>
     <li><b>Top chips:</b> GPS accuracy, live coordinates (lat/long or UTM — follows your coordinate setting), and compass heading. Green means good.</li>
@@ -138,7 +138,7 @@ footer a{color:#E8ECEA}
 
 <section id="import">
   <h2>3 · Importing existing photos</h2>
-  <p>Drop photos into the drop zone (or tap it — on phones it opens the camera roll). GroundPlot reads GPS position, compass bearing, and time from the EXIF data.</p>
+  <p>Tap <b>Photos</b> in the bottom bar (or the toolbar on a computer) to pick from your camera roll, or drop photos anywhere on the page on a computer. GroundPlot reads GPS position, compass bearing, and time from the EXIF data.</p>
   <ul>
     <li>Phone location tags off? Photos arrive unlocated — tap <b>Place</b> in the log and tap the map where each was taken.</li>
     <li>No bearing in the file? Type one, or dictate it. Arrows update instantly.</li>
@@ -150,9 +150,9 @@ footer a{color:#E8ECEA}
   <h2>4 · The map &amp; stations</h2>
   <ul>
     <li><b>Basemaps:</b> Esri satellite (default) or OpenStreetMap streets, with a place-label overlay you can toggle.</li>
-    <li><b>Map height</b> (Map menu): switch to a taller map for portrait-shaped sites — printed figures keep their paper size.</li>
+    <li><b>Map height</b> (Menu → Map): switch to a taller map for portrait-shaped sites — printed figures keep their paper size.</li>
     <li><b>No photos needed:</b> you can draw on the map, print the figure, and save the project with markup alone — handy for quick planning sketches over imagery.</li>
-    <li><b>Facing rays</b> (Map menu, on by default): a thin arrow from every station along its camera bearing, always the same length on screen — so even pins crowded together read clearly. They print on the figure.</li>
+    <li><b>Facing rays</b> (Menu → Map, on by default): a thin arrow from every station along its camera bearing, always the same length on screen — so even pins crowded together read clearly. They print on the figure.</li>
     <li><b>Crowded pins shrink:</b> when separate stations sit close on screen, their pins automatically drop to 70% size so the facing rays stay visible; zoom in and they grow back.</li>
     <li><b>Hover a station</b> (desktop) for a quick photo peek — it disappears when your mouse moves on, so it never blocks the map.</li>
     <li><b>Click / tap a station</b> to pin its card: edit the description right there, tap the photo to open it full size, or hit <b>Retake</b>. Edits sync to the log when the card closes.</li>
@@ -161,7 +161,7 @@ footer a{color:#E8ECEA}
     <li><b>Direction at a glance:</b> popups show a small compass arrow rotated to the camera bearing — on the station card, the hover peek, and beside every station in a group card.</li>
     <li><b>Blue-dot button:</b> shows your live position on the map, so you can stand where a photo should go before dragging it there.</li>
     <li><b>Coordinates:</b> one tap switches the whole app — log, popups, camera, exports, photo sheets — between lat/long and UTM.</li>
-    <li><b>Measure:</b> tap out a line or an area — each segment labels its length right on the line, and closed shapes show the area (m² / ha) at their centre.</li>
+    <li><b>Measure</b> (the ruler button on the map, under the locate button): tap out a line or an area — each segment labels its length right on the line, and closed shapes show the area (m² / ha) at their centre.</li>
   </ul>
 </section>
 
@@ -272,7 +272,7 @@ footer a{color:#E8ECEA}
   <h2>14 · Reports &amp; printing <span class="pro">PRO</span></h2>
   <p>Free prints carry a small watermark. Pro removes it and unlocks the client-ready package:</p>
   <ul>
-    <li><b>Cover page</b> with your logo, company, project details, and report text. (Setting your logo &amp; company is free — <i>Logo / branding</i> in the Export menu shows a live preview of your letterhead on the title block. Free prints keep the watermark; Pro prints clean.)</li>
+    <li><b>Cover page</b> with your logo, company, project details, and report text. (Setting your logo &amp; company is free — <i>Logo / branding</i> under Menu → Report shows a live preview of your letterhead on the title block. Free prints keep the watermark; Pro prints clean.)</li>
     <li><b>Figures:</b> the photo-location figure, plus the annotated site diagram as its own figure when you've drawn one.</li>
     <li><b>Photo log table</b> with your custom columns.</li>
     <li><b>Photo appendix sheets:</b> one page per photo — image, caption, UTM location, facing, date, camera, custom fields, verification stamp. Repeat photos print as ORIGINAL / REPEAT pairs.</li>
@@ -315,12 +315,14 @@ footer a{color:#E8ECEA}
     <li><b>Dictation does nothing</b> — it needs Chrome (Android) or Safari (iOS), and usually a data connection.</li>
     <li><b>HEIC photo shows no preview</b> — browsers can't display HEIC; the data still exports fine. Set your camera to JPEG for previews.</li>
   </ul>
-  <p>Stuck or found a bug? <b>Project menu → Report a bug</b> opens an email with your app version and device already filled in — just answer the three questions. (Or <a href="mailto:kpettersen70@gmail.com">email us</a> / file it on <a href="https://github.com/kurtast/groundplot/issues">GitHub</a>.)</p>
+  <p>Stuck or found a bug? <b>Menu → Report a bug</b> opens an email with your app version and device already filled in — just answer the three questions. (Or <a href="mailto:kpettersen70@gmail.com">email us</a> / file it on <a href="https://github.com/kurtast/groundplot/issues">GitHub</a>.)</p>
 </section>
 
 <section id="changelog">
   <h2>18 · Changelog</h2>
   <dl class="chg">
+    <dt>v1.8.0 — December 2026</dt>
+    <dd>A cleaner, map-first screen. On a phone the map now fills the screen and the main actions sit in a bar at the bottom, in reach of your thumb: <b>Photos</b>, <b>Print</b>, <b>Capture</b>, <b>Send PDF</b> and <b>Menu</b>. Everything else (Project, Map, Report and Export) is in one <b>Menu</b> with tabs. Measure and Site diagram are buttons on the map, under the locate button. The header shows the open project; tap it for your project list. The legend folds to one line on screen (tap to open) and still prints in full. On a phone the photo log shows one card per station instead of a wide table, and the title block shows the project line with the rest one tap away. A station's card on the map has a new <b>In log</b> button that jumps to its row. Map buttons and the bottom bar have heavier outlines for reading in sunlight. Removing a station or clearing a project now happens straight away with an <b>Undo</b> bar for a few seconds, instead of an “are you sure?” box. On a phone, tapping a station opens its details in a sheet from the bottom with a bigger photo and buttons. The screen stays on while the camera or location dot is running, and the phone buzzes once when a station is saved (twice if it had no GPS fix). Long-press the installed app’s icon for <b>Capture</b> and <b>Projects</b> shortcuts; on a computer, <code>.groundplot</code> files open straight in the installed app. Dark mode follows your phone’s setting (the report sheet stays white, as it prints). The map and photo libraries now ship with the app, so a first launch in poor signal works. Photo log on a phone: cards are about a third the height; swipe a card left to remove it (with Undo) and drag a station number to reorder. Stations with no description get an orange edge and a <b>“N need notes”</b> button that walks you through them. Tapping into a description offers chips with phrases you’ve used before. The full-size photo view has ‹ › buttons (or swipe the top bar) to step between stations, with the description editable right there. Saved projects and printed reports are unchanged.</dd>
     <dt>v1.7.0 — December 2026</dt>
     <dd>On a PC with Chrome or Edge, <b>Save selected to folder</b> keeps jobs as real files in a folder you pick, each photo checked after it's saved, and <b>Open from folder…</b> brings them back. After importing a bundle you can save it there in one tap. Other browsers offer to protect their storage instead.</dd>
     <dt>v1.6.0 — December 2026</dt>

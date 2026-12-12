@@ -53,7 +53,7 @@ const card=document.querySelector('.leaflet-popup:not(.peek-pop) .stn-pop');
 assert(!!card,'click opens the pinned card');
 const din=card.querySelector('input.sc-desc');
 assert(!!din&&din.value==='culvert','description is editable in the card');
-assert([...card.querySelectorAll('.sp-btns button')].map(b=>b.textContent).join('|')==='Photo|Move|Retake','Photo + Move + Retake buttons');
+assert([...card.querySelectorAll('.sp-btns button')].map(b=>b.textContent).join('|')==='Photo|Move|Retake|In log','Photo + Move + Retake + In log buttons');
 assert(card.querySelector('img.zoom')!==null,'photo itself is click-to-zoom');
 
 /* editing writes through and refreshes the log on close */

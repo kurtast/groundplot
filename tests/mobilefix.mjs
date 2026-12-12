@@ -29,7 +29,7 @@ assert(css.includes('@media screen and (max-width:760px){ html,body{overflow-x:h
 
 /* install button: offered even without beforeinstallprompt */
 const ib=document.getElementById('installBtn');
-assert(ib.style.display==='inline-block','install button visible in a plain browser tab (no prompt event needed)');
+assert(ib.style.display==='inline-flex','install button visible in a plain browser tab (no prompt event needed)');
 /* the native flow: prompt event arrives AFTER the user clicks — must still auto-install */
 let prompted=0;
 const bip=new window.Event('beforeinstallprompt');

@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+<link rel="stylesheet" href="vendor/leaflet.min.css"
       onerror="cdnFail('Leaflet CSS')">
 
 <style>
@@ -128,34 +128,6 @@ main{max-width:1080px;margin:0 auto;padding:16px}
 #dropzone .dz-main{font-family:var(--head);font-weight:600;font-size:16px}
 #dropzone .dz-hint{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin-top:4px}
 #dropzone .dz-priv{font-family:var(--mono);font-size:11px;color:var(--green);margin-top:8px}
-.toolbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin:var(--sp-4) 0 var(--sp-3)}
-.menu-wrap{position:relative;display:inline-block}
-.menu-btn::after{content:" ▾";font-size:11px;color:var(--ink-soft)}
-.menu-wrap.open .menu-btn{background:var(--ink);color:#fff}
-.menu-wrap.open .menu-btn::after{color:#AEB9BF}
-.menu{
-  position:absolute;top:calc(100% + 4px);left:0;z-index:1200;
-  background:var(--white);border:1.5px solid var(--ink);border-radius:4px;
-  box-shadow:0 5px 16px rgba(38,50,59,.28);
-  min-width:220px;max-width:calc(100vw - 16px);padding:4px;flex-direction:column;gap:2px;
-}
-.menu.right{left:auto;right:0}
-.menu{display:flex;visibility:hidden;pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .14s ease,transform .14s ease,visibility .14s}
-.menu-wrap.open .menu{visibility:visible;pointer-events:auto;opacity:1;transform:none}
-.menu .btn{
-  border:none;background:none;text-align:left;width:100%;
-  border-radius:3px;min-height:42px;padding:9px 12px;font-weight:500;
-}
-.menu .btn:hover{background:var(--paper-2)}
-.menu .btn:disabled{opacity:.4}
-#summary{
-  font-family:var(--mono);font-size:13px;color:var(--ink-soft);
-  padding:6px 10px;border-left:3px solid var(--orange);background:var(--paper-2);
-}
-@media (max-width:640px){
-  .toolbar .btn{flex:1 1 45%;}
-}
-
 /* ---------- sheet (report figure) ---------- */
 #sheet{
   background:var(--white);border:2px solid var(--ink);margin-top:18px;
@@ -550,7 +522,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 /* stage on top, hint, icon row, then the control bar at the bottom (thumb reach) */
 #lbOverlay,#figOverlay{padding-top:env(safe-area-inset-top)}
 .lb-stage-wrap{order:1} #lbHint{order:2} #lbIconRow{order:3}
-#lbOverlay > .lb-top:first-child{order:4;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#lbOverlay > #lbNav + .lb-top{order:4;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #figStage{order:1} #figHint{order:2} #figStyleRow{order:3} #figIconRow{order:3}
 #figOverlay > .lb-top:first-child{order:4;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .lb-title{font-family:var(--mono);font-size:12px;color:#AEB9BF;margin-right:6px}
@@ -702,6 +674,385 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .pro-card select{font-family:var(--mono);font-size:16px;padding:8px;border:1px solid var(--line);border-radius:3px;margin:6px 0;width:100%}
 .pro-card .fld{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:8px}
 
+/* ================= v1.8 layout: map first, one action bar, one menu ================= */
+/* header: brand + the open project (tap for the project list) */
+header{flex-wrap:nowrap;gap:12px}
+#hdrProj{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  background:none;border:none;border-left:1px solid #3E4D57;color:#fff;
+  padding:3px 4px 3px 14px;margin-left:4px;text-align:left;cursor:pointer;border-radius:0;
+}
+#hdrProj:hover #hdrProjName{text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:3px}
+#hdrProjName{
+  font-family:var(--head);font-weight:600;font-size:16px;letter-spacing:.01em;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#hdrProjName::after{content:" ▾";font-size:11px;color:#AEB9BF}
+#summary{
+  font-family:var(--mono);font-size:11.5px;color:#AEB9BF;letter-spacing:.02em;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* intake: a slim strip, not a big box */
+#dropzone{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px}
+#dropzone .dz-icon{margin:0;flex:none}
+#dropzone .dz-txt{min-width:0}
+/* once a project has photos the strip goes: Photos in the bar adds more, and files can be dropped anywhere */
+body.has-photos #dropzone{display:none}
+body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
+
+/* action bar (wide screens: a sticky toolbar above the map) */
+#actionBar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:12px 0 0;padding:8px 0;position:sticky;top:0;z-index:1100;
+  background:var(--paper);
+}
+.ab-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--head);font-weight:600;font-size:14px;letter-spacing:.03em;
+  border:1.5px solid var(--ink);background:var(--white);color:var(--ink);
+  padding:9px 14px;border-radius:6px;cursor:pointer;min-height:44px;
+  transition:background .12s ease,transform .06s ease;
+}
+.ab-btn:hover{background:var(--paper-2)}
+.ab-btn:active:not(:disabled){transform:translateY(1px)}
+.ab-btn:disabled{opacity:.45;cursor:not-allowed}
+.ab-btn svg{flex:none}
+#printBtn::before,#pdfBtn::before{content:"";width:22px;height:22px;flex:none;background:currentColor;
+  -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#printBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='1.5'/%3E%3Cpath d='M7 14h10v7H7z'/%3E%3C/svg%3E")}
+#pdfBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M21 3 3 10.5l7 2.5 2.5 7z'/%3E%3Cpath d='M21 3 10 13'/%3E%3C/svg%3E")}
+#pdfBtn{background:var(--orange);border-color:var(--orange);color:#fff}
+#pdfBtn:hover{filter:brightness(1.06);background:var(--orange)}
+#actionBar #captureBtn{width:auto;max-width:none;margin:0 6px 0 0;padding:8px 18px;gap:10px;border-radius:10px;order:-2}
+#actionBar #captureBtn svg{width:28px;height:28px}
+#actionBar #captureBtn .cap-t{font-size:16px}
+#addPhotosBtn{order:-1;margin-right:auto}
+#moreBtn[aria-expanded="true"]{background:var(--ink);color:#fff}
+
+/* map tools: a stack under the zoom buttons */
+/* below zoom (+/-) and the layers button, which Leaflet stacks top-left at z 1000 */
+#mapTools{position:absolute;left:10px;top:136px;z-index:810;display:flex;flex-direction:column;gap:6px}
+#mapTools #locBtn,#mapTools #pathBtn{position:static;left:auto;top:auto}
+.mt-btn{
+  width:36px;height:36px;border-radius:4px;border:2px solid rgba(0,0,0,.25);
+  background:#fff;cursor:pointer;padding:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.mt-btn svg{display:block}
+.mt-btn.on{background:var(--orange);border-color:#C24A04}
+.mt-btn.on svg path,.mt-btn.on svg rect{stroke:#fff}
+
+/* the menu: a side panel (wide) / bottom sheet (phone) */
+#drawerScrim{position:fixed;inset:0;background:rgba(15,20,24,.5);z-index:1900;opacity:0;transition:opacity .18s ease}
+#drawerScrim.in{opacity:1}
+#drawerScrim[hidden],#drawer[hidden]{display:none}
+#drawer{
+  position:fixed;z-index:1950;top:0;right:0;bottom:0;width:min(380px,100vw);
+  background:var(--paper-2);display:flex;flex-direction:column;
+  box-shadow:-8px 0 28px rgba(15,20,24,.3);border-left:2px solid var(--ink);
+  transform:translateX(100%);transition:transform .2s ease;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#drawer.in{transform:none}
+.dr-grab{display:none}
+.dr-head{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;padding:10px 8px 10px 16px}
+.dr-ttl{font-family:var(--head);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+#drawerClose{background:none;border:none;color:#fff;font-size:18px;width:44px;height:44px;cursor:pointer;border-radius:4px}
+#drawerClose:hover{background:rgba(255,255,255,.1)}
+.dr-quick{padding:12px 14px 0}
+.dr-quick .btn{width:100%}
+.dr-quick .btn[hidden]{display:none}
+.dr-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 14px 0;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--white)}
+.dr-tab{
+  font-family:var(--head);font-weight:600;font-size:13.5px;letter-spacing:.03em;
+  border:none;border-left:1px solid var(--line);background:none;color:var(--ink);
+  min-height:42px;padding:6px 4px;cursor:pointer;
+}
+.dr-tab:first-child{border-left:none}
+.dr-tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.dr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px}
+#drawer .menu{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#drawer .menu[hidden]{display:none}
+#drawer .menu .btn{
+  border:none;border-bottom:1px solid var(--line);border-radius:0;background:none;
+  text-align:left;width:100%;min-height:50px;padding:12px 16px;font-weight:500;font-size:15px;
+}
+#drawer .menu .btn:last-child{border-bottom:none}
+#drawer .menu .btn:hover{background:var(--paper-2)}
+#drawer .menu .btn.danger{color:#B23A0C}
+.dr-foot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.dr-foot .btn{flex:1;font-size:13px;padding:8px 10px}
+
+@media screen and (max-width:760px){
+  main{padding:8px 8px 0}
+  body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  header{padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px}
+  .brand{gap:8px}
+  .brand svg{width:26px;height:26px}
+  .brand h1{font-size:14px;letter-spacing:.12em}
+  .brand .sub{display:none}
+  #hdrProj{padding-left:10px;margin-left:2px}
+  #hdrProjName{font-size:15px}
+  #installBtn{min-height:40px;width:40px;padding:0;font-size:0;flex:none;align-items:center;justify-content:center}
+  #installBtn::before{content:"";width:20px;height:20px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat}
+  /* legend: one line on screen, tap to open; prints in full */
+  #legendBar{max-height:26px;overflow:hidden;cursor:pointer;position:relative;padding-right:26px}
+  #legendBar::after{content:"▾";position:absolute;right:9px;top:5px;font-size:11px;color:var(--ink-soft)}
+  #legendBar.open{max-height:none}
+  #legendBar.open::after{content:"▴"}
+  /* photos already in? the map is the screen. Empty project: a one-line pointer */
+  #dropzone{padding:10px 12px;margin-bottom:8px}
+  #dropzone .dz-hint{display:none}
+  #dropzone .dz-icon svg{width:30px;height:30px}
+  #dropzone .dz-main{font-size:14.5px}
+  #dropzone .dz-priv{font-size:10.5px;margin-top:3px}
+  #sheet{margin-top:0}
+  .sheet-pad{padding:6px}
+  #map{height:62vh;height:62svh;min-height:320px}
+  /* thumb bar */
+  #actionBar{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1500;margin:0;
+    display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:0;
+    background:var(--ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow:0 -2px 12px rgba(15,20,24,.3);
+  }
+  .ab-btn{
+    flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;border:none;border-radius:8px;
+    background:none;color:#DCE3E0;font-size:11px;letter-spacing:.02em;font-weight:600;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ab-btn:hover{background:rgba(255,255,255,.06)}
+  .ab-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #pdfBtn{background:none;color:#FF8A3D}
+  #pdfBtn:hover{background:rgba(255,255,255,.06)}
+  #printBtn{font-size:0}
+  #printBtn::after{content:"Print";font-size:11px}
+  #addPhotosBtn{order:1;margin:0}
+  #printBtn{order:2}
+  #actionBar #captureBtn{order:3}
+  #pdfBtn{order:4}
+  #moreBtn{order:5}
+  #moreBtn[aria-expanded="true"]{background:rgba(255,255,255,.12);color:#fff}
+  #actionBar #captureBtn{
+    justify-self:center;width:66px;height:66px;padding:0;margin:-26px 0 0;border-radius:50%;
+    border:3px solid var(--ink);gap:0;
+    box-shadow:0 3px 0 #B34503,0 6px 16px rgba(0,0,0,.45);
+  }
+  #actionBar #captureBtn svg{width:32px;height:32px}
+  #actionBar #captureBtn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* bigger targets for gloves */
+  #mapTools{gap:8px}
+  #mapTools #locBtn,#mapTools #pathBtn,.mt-btn{width:40px;height:40px;padding:6px}
+  /* menu becomes a bottom sheet, in reach of the thumb */
+  #drawer{
+    top:auto;left:0;right:0;width:auto;max-height:84vh;max-height:84svh;
+    border-left:none;border-top:2px solid var(--ink);border-radius:14px 14px 0 0;overflow:hidden;
+    transform:translateY(100%);box-shadow:0 -8px 28px rgba(15,20,24,.35);
+  }
+  #drawer.in{transform:none}
+  .dr-grab{display:block;position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#5A6A74}
+  .dr-head{padding-top:16px}
+}
+
+/* station row flash after "In log" */
+#log tr.row-flash td{animation:rowflash 1.8s ease}
+@keyframes rowflash{0%,40%{background:#FDE3CF}100%{background:transparent}}
+#tbToggle{display:none}
+
+@media screen and (max-width:760px){
+  /* title block: brand + project on screen, the rest one tap away (always prints in full) */
+  #tbToggle{
+    display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+    border:1px solid var(--ink);border-top:none;background:var(--paper-2);color:var(--ink-soft);
+    font-family:var(--mono);font-size:12px;padding:10px 12px;min-height:44px;cursor:pointer;text-align:left;
+  }
+  #tbToggle::after{content:"▾";font-size:12px}
+  #sheet.tb-open #tbToggle::after{content:"▴"}
+  #sheet:not(.tb-open) #titleblock .cell:nth-child(n+3),#sheet:not(.tb-open) #tbJob{display:none}
+  #sheet:not(.tb-open) #titleblock .cell{border-bottom:none}
+
+  /* photo log: one card per station instead of an 860px-wide table */
+  #logSection{margin-top:16px}
+  #logFilter{flex:1 1 100%;max-width:none}
+  .log-scroll{overflow:visible;border:none;background:none}
+  table#log{min-width:0;display:block}
+  #log thead{display:none}
+  #log tbody{display:flex;flex-direction:column;gap:8px}
+  #log tr{
+    display:grid;grid-template-columns:40px 96px minmax(0,1fr);column-gap:10px;row-gap:4px;
+    background:var(--white);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:6px;padding:10px;
+  }
+  #log tr.no-rep{border-left-color:var(--ink-faint)}
+  #log td{display:block;border:none;padding:0;min-width:0}
+  #log td:nth-child(1){grid-column:1;grid-row:1/span 5;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #log td:nth-child(2){grid-column:2;grid-row:1/span 3}
+  #log td:nth-child(2) .thumb,#log td:nth-child(2) .noprev{width:96px;height:72px}
+  #log td:nth-child(3){grid-column:3;grid-row:1}
+  #log td:nth-child(n+4){grid-column:3;font-size:12px}
+  #log td:nth-child(5)::before{content:"Facing ";font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+  #log td:nth-child(n+8){grid-column:2/-1}
+  #log td:nth-child(n+8) .desc-in{width:100%}
+  #log .desc-wrap .desc-in{width:100%;min-width:0}
+  #log .fname{max-width:96px}
+  .ord-btns{flex-direction:column;gap:4px}
+  .ord-btns button{min-width:34px;min-height:30px;font-size:12px}
+
+  /* sunlight: heavier outlines and larger labels where the thumb lands */
+  .leaflet-touch .leaflet-bar{border:2px solid var(--ink)}
+  .leaflet-touch .leaflet-bar a{width:38px;height:38px;line-height:38px;font-size:22px;color:var(--ink)}
+  #mapTools #locBtn,#mapTools #pathBtn,.mt-btn{border:2px solid var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+  .ab-btn{font-size:12px;color:#fff}
+  .ab-btn:disabled{opacity:.5}
+  #pdfBtn{color:#FF9A52}
+  #summary{color:#C9D2D6}
+}
+
+/* undo bar */
+#undoBar{
+  position:fixed;left:50%;bottom:20px;z-index:2100;transform:translate(-50%,12px);opacity:0;
+  display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);
+  background:var(--ink);color:#fff;border-radius:8px;padding:8px 8px 8px 16px;
+  box-shadow:0 6px 20px rgba(15,20,24,.35);font-family:var(--sans);font-size:14px;
+  transition:opacity .18s ease,transform .18s ease;
+}
+#undoBar.in{opacity:1;transform:translate(-50%,0)}
+#undoBar[hidden]{display:none}
+#undoMsg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undoBtn{
+  flex:none;background:none;border:1.5px solid var(--orange);color:#FF9A52;border-radius:5px;
+  font-family:var(--head);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+  min-height:40px;padding:6px 14px;cursor:pointer;
+}
+@media screen and (max-width:760px){ #undoBar{bottom:calc(92px + env(safe-area-inset-bottom))} }
+
+/* station sheet (phones) */
+#stnSheet[hidden]{display:none}
+#stnSheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:1960;max-height:78vh;max-height:78svh;overflow-y:auto;
+  background:var(--white);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;
+  box-shadow:0 -8px 28px rgba(15,20,24,.35);padding:22px 16px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .2s ease;
+}
+#stnSheet.in{transform:none}
+#stnSheet .dr-grab{display:block;position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+#stnSheetX{position:absolute;top:10px;right:8px;width:44px;height:44px;border:none;background:none;font-size:18px;color:var(--ink-soft);cursor:pointer}
+#stnSheet .stn-pop img{width:100%;max-height:38vh;max-height:38svh;object-fit:contain;background:#111;border-radius:6px}
+#stnSheet .stn-pop .t{font-size:18px;margin-top:10px;padding-right:40px}
+#stnSheet .stn-pop .m{font-size:12.5px}
+#stnSheet .sc-desc{font-size:16px;padding:10px 12px;margin-top:10px}
+#stnSheet .sp-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#stnSheet .sp-btns button{min-height:48px;font-size:14px}
+#stnSheet .gmap-link{font-size:13px;padding:10px 0 0}
+
+/* dark mode (follows the phone): the desk goes dark, the report sheet stays paper-white
+   because that is what prints. Screen only, so print and Send PDF never see it. */
+@media screen and (prefers-color-scheme:dark){
+  body{
+    background-color:#12181D;color:#DCE3E0;
+    background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  }
+  header{background:#0B1014}
+  #actionBar{background:#12181D}
+  .ab-btn{background:#1C252C;color:#E8ECEA;border-color:#3E4D57}
+  .ab-btn:hover{background:#25313A}
+  #pdfBtn{background:var(--orange);border-color:var(--orange);color:#fff}
+  #moreBtn[aria-expanded="true"]{background:#E8ECEA;color:#12181D}
+  #dropzone{background:#1A2228;border-color:#51616C;color:#DCE3E0}
+  #dropzone .dz-hint{color:#AEB9BF}
+  #dropzone .dz-priv{color:#9DB896}
+  .notice{background:#1C252C;border-color:#3E4D57;color:#C9D2D6}
+  .notice.err{background:#3A1E12;border-color:#C24A18;color:#FFC9AE}
+  #sheet{border-color:#000;box-shadow:0 4px 18px rgba(0,0,0,.5);color:var(--ink)}
+  #logSection h2{color:#E8ECEA;border-bottom-color:#51616C}
+  #logFilter{background:#1C252C;border-color:#3E4D57;color:#E8ECEA}
+  #filterCount,#repCount{color:#AEB9BF !important}
+  .pin-btn{background:#1C252C}
+  .log-scroll{background:#1A2228;border-color:#3E4D57}
+  #log th{background:#1C252C;color:#AEB9BF;border-bottom-color:#51616C}
+  #log td{border-bottom-color:#2C3840;color:#DCE3E0}
+  #log .stn-num{background:#E8ECEA;color:#12181D}
+  .desc-in,.brg-in{background:#12181D;border-color:#3E4D57;color:#E8ECEA}
+  .ord-btns button{background:#1C252C;border-color:#3E4D57;color:#AEB9BF}
+  #emptyLog{color:#8A979F}
+  footer{color:#6E7C85}
+  #drawer{background:#151C21;border-color:#000}
+  .dr-head{background:#0B1014}
+  .dr-tabs{background:#1C252C;border-color:#51616C}
+  .dr-tab{color:#DCE3E0;border-left-color:#3E4D57}
+  .dr-tab[aria-selected="true"]{background:#E8ECEA;color:#12181D}
+  #drawer .menu{background:#1C252C;border-color:#2C3840}
+  #drawer .menu .btn{color:#E8ECEA;border-bottom-color:#2C3840}
+  #drawer .menu .btn:hover{background:#25313A}
+  #drawer .menu .btn.danger{color:#FF8A5C}
+  .dr-quick .btn,.dr-foot .btn{background:#1C252C;color:#E8ECEA;border-color:#51616C}
+  .dr-foot{border-top-color:#2C3840}
+  #stnSheet{background:#151C21;border-top-color:#000;color:#DCE3E0}
+  #stnSheet .stn-pop .m{color:#AEB9BF}
+  #stnSheet .sc-desc{background:#12181D;border-color:#3E4D57;color:#E8ECEA}
+  #stnSheet .sp-btns button{background:#1C252C;color:#E8ECEA;border-color:#51616C}
+}
+@media screen and (prefers-color-scheme:dark) and (max-width:760px){
+  #actionBar{background:#0B1014}
+  .ab-btn{background:none;border:none}
+  #pdfBtn{background:none;color:#FF9A52}
+  #log tr{background:#1A2228;border-color:#2C3840;border-left-color:#E8ECEA}
+  #log tr.no-rep{border-left-color:#51616C}
+  .log-scroll{background:none}
+  #tbToggle{background:var(--paper-2)}
+}
+
+/* photo log helpers */
+#logHint{display:none}
+#needNotesBtn{color:#fff;background:var(--orange);border-color:var(--orange)}
+#log tr.no-notes td:nth-child(3) .desc-in{border-color:var(--orange);background:#FFF6EF}
+#phraseBar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#phraseBar[hidden]{display:none}
+.phrase{
+  font-family:var(--sans);font-size:13px;color:var(--ink);background:var(--paper-2);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.phrase:hover{border-color:var(--orange)}
+#lbOverlay #phraseBar{padding:0 10px 8px;order:0}
+#lbOverlay .phrase{background:#26323B;color:#E8ECEA;border-color:#51616C}
+#lbNav{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#1B242B;order:0}
+#lbNav .lb-btn{font-size:22px;min-width:48px;min-height:44px;padding:0 10px}
+#lbNav .lb-btn:disabled{opacity:.3}
+#lbDesc{flex:1;min-width:0;font-family:var(--sans);font-size:16px;background:#12181D;color:#E8ECEA;border:1px solid #51616C;border-radius:4px;padding:10px 12px}
+#lbDesc:focus{outline:none;border-color:var(--orange)}
+@media screen and (max-width:760px){
+  #logHint{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin:0 0 8px}
+  /* compact cards: number + tick | photo | notes on top, facing + time, then coords */
+  #log tr{grid-template-columns:36px 80px minmax(0,1fr) auto;row-gap:6px;padding:8px 10px;
+    transition:transform .15s ease,background .15s ease;touch-action:pan-y}
+  #log tr.no-notes{border-left-color:var(--orange)}
+  #log tr.swipe-del{background:#FBE3D6}
+  #log td:nth-child(1){grid-row:1/span 4;gap:8px}
+  #log td:nth-child(2){grid-column:2;grid-row:1/span 3}
+  #log td:nth-child(2) .thumb,#log td:nth-child(2) .noprev{width:80px;height:60px}
+  #log .fname{max-width:80px}
+  #log td:nth-child(3){grid-column:3/5;grid-row:1}
+  #log td:nth-child(5){grid-column:3/5;grid-row:2;display:flex;align-items:center;gap:6px}
+  #log td:nth-child(4){grid-column:3/5;grid-row:3;font-size:11.5px}
+  #log td:nth-child(6){grid-column:3/5;grid-row:4;font-size:11px;color:var(--ink-soft)}
+  #log td:nth-child(7){display:none}
+  #log td:nth-child(n+8){grid-column:2/-1;grid-row:auto}
+  #log .ord-btns{display:none}
+  #log .brg-in{width:64px;padding:6px 8px}
+  #log .mic-btn{flex:none}
+}
+@media screen and (prefers-color-scheme:dark){
+  #log tr.no-notes td:nth-child(3) .desc-in{background:#2A1A10}
+  .phrase{background:#1C252C;color:#E8ECEA;border-color:#3E4D57}
+  #logHint{color:#6E7C85}
+}
+@media screen and (prefers-color-scheme:dark) and (max-width:760px){
+  #log tr.no-notes{border-left-color:var(--orange)}
+  #log tr.swipe-del{background:#3A1E12}
+}
+
 /* ---------- print ---------- */
 @media print{
   body{padding-bottom:12mm}
@@ -800,31 +1151,20 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <path d="M32 56 L26 32 L32 36 L38 32 Z" fill="#fff" opacity=".85"/>
       <circle cx="32" cy="32" r="3" fill="#fff"/>
     </svg>
-    <div>
+    <div class="brand-txt">
       <h1>GroundPlot</h1>
       <div class="sub">photo-station plotter · EXIF stays on device</div>
     </div>
   </div>
-  <div class="spacer"></div>
+  <button id="hdrProj" type="button" title="Open the project list" aria-label="Current project. Tap to open the project list">
+    <span id="hdrProjName">Untitled project</span>
+    <span id="summary">no photos loaded</span>
+  </button>
   <button id="installBtn" class="btn ghost" type="button">Install app</button>
 </header>
 
 <main>
   <div id="notices" aria-live="polite"></div>
-
-  <button id="captureBtn" class="no-print" type="button">
-    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/>
-      <rect x="22" y="8" width="20" height="10" rx="3" fill="#fff"/>
-      <circle cx="32" cy="35" r="12" fill="#F25C05"/>
-      <circle cx="32" cy="35" r="6.5" fill="#fff"/>
-      <circle cx="49" cy="24" r="3" fill="#F25C05"/>
-    </svg>
-    <span>
-      <span class="cap-t">Capture station</span>
-      <span class="cap-s">opens camera · stamps live GPS + compass</span>
-    </span>
-  </button>
 
   <div id="dropzone" class="no-print" role="button" tabindex="0"
        aria-label="Add photos: drop files here or tap to choose from your camera roll">
@@ -835,26 +1175,71 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <text x="32" y="37" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#fff">1</text>
       </svg>
     </div>
-    <div class="dz-main">Drop site photos here, or tap to choose</div>
-    <div class="dz-hint">JPEG · PNG · HEIC — camera-roll picker opens on phones</div>
-    <div class="dz-priv">▸ processed entirely in your browser — nothing is uploaded</div>
+    <div class="dz-txt">
+      <div class="dz-main">Drop site photos here, or tap to choose</div>
+      <div class="dz-hint">JPEG · PNG · HEIC — camera-roll picker opens on phones</div>
+      <div class="dz-priv">▸ processed entirely in your browser — nothing is uploaded</div>
+    </div>
     <input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple hidden>
   </div>
 
-  <div class="toolbar no-print">
-    <span id="summary">no photos loaded</span>
-    <span class="spacer"></span>
-    <button id="measBtn" class="btn" type="button">Measure</button>
-    <button id="figOpenBtn" class="btn" type="button">Site diagram ✏</button>
-    <button id="printBtn" class="btn primary" type="button" disabled>Print / Save as PDF</button>
-    <button id="pdfBtn" class="btn primary" type="button" disabled title="Build the report as a PDF file on this device, ready to send by email, Teams or text">Send PDF</button>
-    <button id="proPrevBtn" class="btn" type="button" disabled hidden title="See the full Pro report — cover page, clean figures, photo sheets — stamped as a preview">Preview Pro PDF</button>
+  <!-- main actions: a thumb bar pinned to the bottom on phones, a toolbar above the map on wider screens -->
+  <nav id="actionBar" class="no-print" aria-label="Main actions">
+    <button id="addPhotosBtn" class="ab-btn" type="button" title="Add photos from your camera roll or files">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 16 L9 11 L13 14.5 L16 12 L21 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16.5" cy="8.8" r="1.6" fill="currentColor"/></svg>
+      <span>Photos</span>
+    </button>
+    <button id="captureBtn" class="no-print" type="button">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/>
+        <rect x="22" y="8" width="20" height="10" rx="3" fill="#fff"/>
+        <circle cx="32" cy="35" r="12" fill="#F25C05"/>
+        <circle cx="32" cy="35" r="6.5" fill="#fff"/>
+        <circle cx="49" cy="24" r="3" fill="#F25C05"/>
+      </svg>
+      <span>
+        <span class="cap-t">Capture station</span>
+        <span class="cap-s">opens camera · stamps live GPS + compass</span>
+      </span>
+    </button>
+    <button id="pdfBtn" class="ab-btn ab-send" type="button" disabled title="Build the report as a PDF file on this device, ready to send by email, Teams or text">Send PDF</button>
+    <button id="printBtn" class="ab-btn ab-wide" type="button" disabled>Print / Save as PDF</button>
+    <button id="moreBtn" class="ab-btn" type="button" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Project, map, report and export options">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+  <div id="stnSheet" class="no-print" role="dialog" aria-label="Station details" hidden>
+    <div class="dr-grab" aria-hidden="true"></div>
+    <button id="stnSheetX" type="button" aria-label="Close station details">✕</button>
+    <div id="stnSheetBody"></div>
   </div>
 
-  <div class="toolbar no-print">
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Project</button>
-      <div class="menu">
+  <div id="undoBar" class="no-print" role="status" aria-live="polite" hidden>
+    <span id="undoMsg"></span>
+    <button id="undoBtn" type="button">Undo</button>
+  </div>
+
+  <!-- everything else lives in one menu: a bottom sheet on phones, a side panel on wider screens -->
+  <div id="drawerScrim" class="no-print" hidden></div>
+  <div id="drawer" class="no-print" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="dr-grab" aria-hidden="true"></div>
+    <div class="dr-head">
+      <div class="dr-ttl" id="drawerTitle">Menu</div>
+      <button id="drawerClose" type="button" aria-label="Close menu">✕</button>
+    </div>
+    <div class="dr-quick">
+      <button id="proPrevBtn" class="btn" type="button" disabled hidden title="See the full Pro report — cover page, clean figures, photo sheets — stamped as a preview">Preview Pro PDF</button>
+    </div>
+    <div class="dr-tabs" role="tablist">
+      <button class="dr-tab" type="button" role="tab" data-tab="project" aria-selected="true">Project</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="map" aria-selected="false">Map</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="report" aria-selected="false">Report</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="export" aria-selected="false">Export</button>
+    </div>
+    <div class="dr-body">
+      <div class="menu" data-group="project" role="tabpanel">
         <button id="projBtn" class="btn" type="button">Projects…</button>
         <button id="projNewBtn" class="btn" type="button">New project</button>
         <button id="jobBtn" class="btn" type="button">Job details…</button>
@@ -863,13 +1248,9 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="openBtn" class="btn" type="button">Open project file</button>
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
         <button id="shareBtn" class="btn" type="button" title="Send the project file by email / chat">Share project…</button>
-        <button id="clearBtn" class="btn" type="button" disabled title="Empties the open project only">Clear this project</button>
-        <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
+        <button id="clearBtn" class="btn danger" type="button" disabled title="Empties the open project only">Clear this project</button>
       </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Map</button>
-      <div class="menu">
+      <div class="menu" data-group="map" role="tabpanel" hidden>
         <button id="planBtn" class="btn" type="button">Site plan…</button>
         <button id="planRemove" class="btn" type="button" style="display:none">Remove plan</button>
         <button id="planScaleBtn" class="btn" type="button" style="display:none">Set plan scale</button>
@@ -879,29 +1260,25 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="grpBtn" class="btn" type="button">Grouping: 5 m</button>
         <button id="rayBtn" class="btn" type="button">Facing rays: on</button>
       </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Export</button>
-      <div class="menu">
-        <button id="zipBtn" class="btn" type="button" disabled>Renamed photos (.zip)</button>
-        <button id="csvBtn" class="btn" type="button">CSV</button>
-        <button id="geoBtn" class="btn" type="button">GeoJSON</button>
-        <button id="kmlBtn" class="btn" type="button">KML</button>
-        <button id="kmzBtn" class="btn" type="button" title="Google Earth file with the photos inside — send it to the client">KMZ + photos</button>
-        <button id="shpBtn" class="btn" type="button">Shapefile</button>
-        <button id="docxBtn" class="btn" type="button">Word document</button>
-      </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Report</button>
-      <div class="menu right">
+      <div class="menu" data-group="report" role="tabpanel" hidden>
         <button id="reportBtn" class="btn" type="button">Report setup…</button>
         <button id="sheetsBtn" class="btn" type="button">Photo sheets: off</button>
         <button id="logoBtn" class="btn" type="button">Logo / branding</button>
       </div>
+      <div class="menu" data-group="export" role="tabpanel" hidden>
+        <button id="zipBtn" class="btn" type="button" disabled>Renamed photos (.zip)</button>
+        <button id="docxBtn" class="btn" type="button">Word document</button>
+        <button id="kmzBtn" class="btn" type="button" title="Google Earth file with the photos inside — send it to the client">KMZ + photos</button>
+        <button id="kmlBtn" class="btn" type="button">KML</button>
+        <button id="csvBtn" class="btn" type="button">CSV</button>
+        <button id="geoBtn" class="btn" type="button">GeoJSON</button>
+        <button id="shpBtn" class="btn" type="button">Shapefile</button>
+      </div>
     </div>
-    <span class="spacer"></span>
-    <button id="proBtn" class="btn" type="button">Get Pro / enter key</button>
+    <div class="dr-foot">
+      <button id="proBtn" class="btn" type="button">Get Pro / enter key</button>
+      <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
+    </div>
     <input type="file" id="openInput" accept=".groundplot,.sightline,.zip" hidden>
     <input type="file" id="mergeInput" accept=".groundplot,.sightline,.zip" hidden>
     <input type="file" id="planInput" accept="image/*,.pdf" hidden>
@@ -922,6 +1299,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <div id="wmark">Made with GROUNDPLOT — free</div>
         <div id="planScale"><span id="planScaleLbl">10 m</span><div class="bar" id="planScaleBar"></div></div>
         <div id="measInfo"></div>
+        <div id="mapTools" class="no-print">
         <button id="locBtn" class="no-print" type="button" title="Show my live location" aria-label="Show my live location">
           <svg viewBox="0 0 24 24" width="24" height="24">
             <circle cx="12" cy="12" r="6.5" fill="none" stroke="#26323B" stroke-width="2.2"/>
@@ -935,6 +1313,13 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
             <circle cx="18" cy="4" r="2.2" stroke="#26323B" stroke-width="2"/>
           </svg>
         </button>
+        <button id="measBtn" class="mt-btn" type="button" title="Measure a distance or area" aria-label="Measure a distance or area">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><rect x="2.5" y="8" width="19" height="8" rx="1.2" stroke="#26323B" stroke-width="2" transform="rotate(-35 12 12)"/><path d="M8.2 9.6 L9.6 11.6 M11 7.6 L12.4 9.6 M13.8 5.6 L15.2 7.6" stroke="#26323B" stroke-width="1.8" stroke-linecap="round" transform="rotate(0)"/></svg>
+        </button>
+        <button id="figOpenBtn" class="mt-btn" type="button" title="Draw a site diagram" aria-label="Draw a site diagram">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M4 20 L5 15.5 L15.5 5 L19 8.5 L8.5 19 Z" stroke="#26323B" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 7 L17 10.5" stroke="#26323B" stroke-width="2"/><path d="M4 20 L8.5 19" stroke="#F25C05" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        </div>
         <div id="placeBanner" role="status">
           <span id="placeMsg">Tap the map to place Station 1</span>
           <button type="button" id="placeCancel">Cancel</button>
@@ -1011,6 +1396,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
           <input id="tbCons" type="text" placeholder="—" autocomplete="off"></div>
       </div>
 
+      <button id="tbToggle" class="no-print" type="button" aria-expanded="false">Figure no. · drawn by · date · client</button>
+
       <p id="caption"><b>Figure 1.</b> Photo location plan. No stations loaded yet.</p>
     </div>
   </section>
@@ -1031,7 +1418,10 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <button id="repNone" class="pin-btn" type="button" style="color:var(--ink-soft);border-color:var(--ink-faint)" title="Exclude every photo from the report">None</button>
       <button id="sortBtn" class="pin-btn" type="button" style="display:none;color:var(--ink-soft);border-color:var(--ink-faint)">Sort by time</button>
       <button id="addColBtn" class="pin-btn" type="button">+ column</button>
+      <button id="needNotesBtn" class="pin-btn" type="button" hidden title="Jump to the next station with no description"></button>
     </div>
+    <div id="logHint" class="no-print">Swipe a card left to remove it · drag a station number to reorder</div>
+    <div id="phraseBar" class="no-print" hidden role="listbox" aria-label="Quick phrases"></div>
     <div class="log-scroll">
       <table id="log">
         <thead>
@@ -1054,7 +1444,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.7.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.8.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1111,6 +1501,11 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <!-- annotation lightbox -->
 <div id="lbOverlay" class="no-print" hidden>
+  <div id="lbNav">
+    <button class="lb-btn" id="lbPrev" type="button" aria-label="Previous station">‹</button>
+    <input id="lbDesc" type="text" placeholder="view / feature / notes…" autocomplete="off" aria-label="Description for this station">
+    <button class="lb-btn" id="lbNext" type="button" aria-label="Next station">›</button>
+  </div>
   <div class="lb-top">
     <span class="lb-title">STN <b id="lbStn"></b> · <span id="lbName"></span></span>
     <button class="lb-btn lb-tool on" data-tool="arrow" type="button">Arrow</button>
@@ -1431,15 +1826,15 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+<script src="vendor/leaflet.min.js"
         onerror="cdnFail('Leaflet (map library)')"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+<script src="vendor/jszip.min.js"
         onerror="cdnFail('JSZip (zip export — will fall back to one-by-one downloads)')"></script>
 
 <script>
 'use strict';
-const APP_VERSION='1.7.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v57'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.8.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v58'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -1464,13 +1859,14 @@ function notice(msg, isErr){
   if(!isErr)t=setTimeout(dismiss,7000); /* errors stay until dismissed */
   return d;
 }
-function cdnFail(name){ notice('Could not load '+name+' from its CDN. Check your connection and reload.', true); }
+function cdnFail(name){ notice('Could not load '+name+'. Reload the app; if it keeps happening, reinstall it while you have signal.', true); }
 /* flush any failures captured by the early <head> stub */
 (window.__cdnFails||[]).forEach(n=>cdnFail(n)); window.__cdnFails=[];
 
-/* exifr: load with CDN fallback chain (cdnjs → unpkg → jsdelivr) */
+/* exifr: shipped with the app; CDN chain only as a fallback (cdnjs → unpkg → jsdelivr) */
 const exifrReady=(function(){
   const urls=[
+    'vendor/exifr.full.umd.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.min.js',
     'https://unpkg.com/exifr@7.1.3/dist/full.umd.js',
     'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js'
@@ -1479,7 +1875,7 @@ const exifrReady=(function(){
     let i=0;
     (function next(){
       if(i>=urls.length){
-        notice('EXIF library failed to load from all CDNs — photos will be added without location data.', true);
+        notice('The photo-reading library failed to load — photos will be added without location data. Reload the app.', true);
         return resolve(false);
       }
       const s=document.createElement('script');
@@ -1632,6 +2028,10 @@ function buildMap(){
   markerLayer=L.layerGroup().addTo(map);
   targetLayer=null;
   map.on('click',onMapClick);
+  map.on('click',()=>closeStnSheet());
+  /* anything that closes the map card also closes the phone sheet */
+  const _closePopup=map.closePopup.bind(map);
+  map.closePopup=function(){ closeStnSheet(); return _closePopup.apply(null,arguments); };
   figSetup();
   refreshClustersAndMarkers();
   fitToStations();
@@ -1996,11 +2396,12 @@ function addMarker(p){
     }else{
       if(peek){ openPeek(p.marker.getLatLng(),stationPopupHTML(p,true)); return; }
       peekPopup=null;
+      if(useStnSheet()){ openStnSheet(p); return; }
       const el=stationCardEl(p);
       const pop=L.popup({maxWidth:250}).setLatLng(p.marker.getLatLng())
         .setContent(el).openOn(map);
       /* description edited in the card → refresh the log when it closes */
-      pop.on('remove',()=>{ if(el._dirty)renumberAndRender(); });
+      pop.on('remove',()=>{ if(phraseFor&&el.contains(phraseFor))hidePhrases(); if(el._dirty)renumberAndRender(); });
     }
   };
   p.marker.on('click',()=>openPop());
@@ -2249,7 +2650,10 @@ function stationCardEl(p){
   const rb=document.createElement('button'); rb.type='button'; rb.textContent='Retake';
   rb.title='Reopen the camera with this photo ghosted so you can repeat the shot';
   rb.addEventListener('click',()=>retakePhoto(p));
-  bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb);
+  const lb=document.createElement('button'); lb.type='button'; lb.textContent='In log';
+  lb.title='Jump to this station in the photo log';
+  lb.addEventListener('click',()=>{ if(map)map.closePopup(); jumpToLogRow(p); });
+  bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb); bar.appendChild(lb);
   pod.appendChild(bar);
   if(!isPlanMode()&&p.lat!=null&&p.lng!=null){
     const g=document.createElement('a'); g.className='gmap-link'; g.target='_blank'; g.rel='noopener noreferrer';
@@ -2257,6 +2661,23 @@ function stationCardEl(p){
     pod.appendChild(g);
   }
   return el;
+}
+/* ---- phones: a station's card slides up from the bottom instead of a small map popup ---- */
+function useStnSheet(){ try{ return !!(window.matchMedia&&window.matchMedia('(max-width:760px)').matches); }catch(_){ return false; } }
+function openStnSheet(p){
+  if(map)map.closePopup(); /* also closes any sheet already open */
+  const sh=$('stnSheet'); if(!sh)return;
+  const el=stationCardEl(p);
+  $('stnSheetBody').replaceChildren(el);
+  sh._el=el; sh._p=p; sh.hidden=false;
+  requestAnimationFrame(()=>sh.classList.add('in'));
+}
+function closeStnSheet(){
+  const sh=$('stnSheet'); if(!sh||sh.hidden)return;
+  hidePhrases();
+  sh.classList.remove('in'); sh.hidden=true;
+  const el=sh._el; sh._el=null; $('stnSheetBody').replaceChildren();
+  if(el&&el._dirty&&sh._p)syncRowDesc(sh._p); /* description edited in the sheet → show it in the log */
 }
 function stationPopupHTML(p,peek){
   const pos=getPos(p);
@@ -2348,10 +2769,30 @@ function pathToggle(){
     setTimeout(()=>{ if(d.parentNode)d.remove(); },9000);
   }
 }
+/* ---- field niceties: haptic tick + keep the screen on while capturing or following the dot ---- */
+function buzz(pattern){ try{ if(navigator.vibrate)navigator.vibrate(pattern); }catch(_){ } }
+let wakeLock=null, wakeLockPending=false;
+const wakeWanted=()=>!!(camStream||locWatch!=null)&&document.visibilityState==='visible';
+async function updateWakeLock(){
+  const want=wakeWanted();
+  if(!want&&wakeLock){ const w=wakeLock; wakeLock=null; try{ await w.release(); }catch(_){ } return; }
+  if(!want||wakeLock||wakeLockPending||!navigator.wakeLock)return;
+  wakeLockPending=true;
+  try{
+    const w=await navigator.wakeLock.request('screen');
+    /* the camera or dot may have stopped while we waited: don't keep the screen on for nothing */
+    if(!wakeWanted()||wakeLock){ try{ await w.release(); }catch(_){ } }
+    else{ wakeLock=w; w.addEventListener('release',()=>{ if(wakeLock===w)wakeLock=null; }); }
+  }catch(_){ /* battery saver or an unsupported browser: carry on */ }
+  finally{ wakeLockPending=false; }
+  if(!wakeWanted()&&wakeLock)updateWakeLock(); /* a stop arrived mid-request */
+}
+document.addEventListener('visibilitychange',updateWakeLock);
 function locReset(){
   if(locWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(locWatch);
   locWatch=null; locDot=null; locCirc=null; locFirst=true;
   const b=$('locBtn'); if(b)b.classList.remove('on');
+  updateWakeLock();
 }
 function locToggle(){
   if(locWatch!=null){
@@ -2364,6 +2805,7 @@ function locToggle(){
   if(!navigator.geolocation){notice('Location isn\u2019t available in this browser.',true);return;}
   $('locBtn').classList.add('on');
   locFirst=true;
+  setTimeout(updateWakeLock,0);
   locWatch=navigator.geolocation.watchPosition(pos=>{
     if(!map)return;
     const ll=[pos.coords.latitude,pos.coords.longitude];
@@ -2389,7 +2831,7 @@ function locToggle(){
 const meas={on:false, pts:[], layer:null, closed:false};
 function measReset(){
   meas.on=false; meas.pts=[]; meas.closed=false; meas.layer=null;
-  const b=$('measBtn'); if(b){b.classList.remove('primary');b.textContent='Measure';}
+  const b=$('measBtn'); if(b){b.classList.remove('on');b.title='Measure a distance or area';}
   const i=$('measInfo'); if(i)i.style.display='none';
   const m=$('map'); if(m)m.classList.remove('measuring');
 }
@@ -2399,10 +2841,10 @@ function measToggle(){
   disarmPlace();
   meas.on=true; meas.pts=[]; meas.closed=false;
   meas.layer=L.layerGroup().addTo(map);
-  $('measBtn').classList.add('primary');
-  $('measBtn').textContent='Finish measuring';
+  $('measBtn').classList.add('on');
+  $('measBtn').title='Finish measuring';
   $('map').classList.add('measuring');
-  measInfo('Tap the map to measure. Tap your first point again to close an area.');
+  measInfo('Tap the map to measure. Tap your first point again to close an area. Tap the ruler to finish.');
 }
 function measInfo(t){ const el=$('measInfo'); el.textContent=t; el.style.display='block'; }
 function measUnits(){ /* [factor to metres, label] */
@@ -2582,7 +3024,7 @@ document.addEventListener('keydown',e=>{
   }
   if(typeof closeCapture==='function')closeCapture();
   if(typeof closeLightbox==='function')closeLightbox();
-  document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
+  closeDrawer(); closeStnSheet();
   const pm=document.getElementById('proModal'); if(pm)pm.hidden=true;
   const om=document.getElementById('offModal'); if(om)om.hidden=true;
   const pj=document.getElementById('projModal'); if(pj)pj.hidden=true;
@@ -2706,11 +3148,93 @@ function applyLogFilter(){
 function buildTable(){
   if(voice.rec){try{voice.rec.stop();}catch(_){}} /* row inputs are about to be replaced */
   const tb=$('logBody');
+  hidePhrases(); /* the chip bar may sit inside a row that's about to go */
   tb.innerHTML='';
   $('emptyLog').style.display=photos.length?'none':'block';
   syncCustomHead();
   for(const p of photos)tb.appendChild(buildRow(p));
   applyLogFilter();
+  queueNeedNotes();
+}
+/* ---- "needs notes": an orange edge on cards with no description, a chip that counts
+   them, and a tap that walks you through them one by one ---- */
+let needNotesQ=0, needNotesAt=-1;
+function queueNeedNotes(){ if(needNotesQ)return; needNotesQ=requestAnimationFrame(()=>{ needNotesQ=0; updateNeedNotes(); }); }
+function updateNeedNotes(){
+  let n=0;
+  for(const p of photos){
+    const empty=!(p.desc||'').trim(); if(empty)n++;
+    const tr=document.querySelector('#logBody tr[data-pid="'+p.id+'"]');
+    if(tr)tr.classList.toggle('no-notes',empty);
+  }
+  const b=$('needNotesBtn'); if(!b)return;
+  b.hidden=!n; b.textContent=n+' need'+(n===1?'s':'')+' notes ›';
+}
+function nextNeedsNotes(){
+  const empties=photos.filter(p=>!(p.desc||'').trim()); if(!empties.length)return;
+  const after=empties.find(p=>photos.indexOf(p)>needNotesAt)||empties[0];
+  needNotesAt=photos.indexOf(after);
+  const tr=document.querySelector('#logBody tr[data-pid="'+after.id+'"]'); if(!tr)return;
+  if(tr.style.display==='none'){ const f=$('logFilter'); f.value=''; f.dispatchEvent(new Event('input')); }
+  if(tr.scrollIntoView)tr.scrollIntoView({behavior:'smooth',block:'center'});
+  const inp=tr.querySelector('td:nth-child(3) .desc-in'); if(inp)inp.focus({preventScroll:true});
+}
+
+/* ---- quick phrases: descriptions you've written before, one tap to reuse ---- */
+const PHRASE_KEY='gp_phrases';
+function phraseStore(){ try{ return JSON.parse(localStorage.getItem(PHRASE_KEY)||'{}')||{}; }catch(_){ return {}; } }
+function rememberPhrase(v){
+  v=(v||'').trim(); if(v.length<3||v.length>80)return;
+  const st=phraseStore(); st[v]=(st[v]||0)+1;
+  const keep=Object.entries(st).sort((a,b)=>b[1]-a[1]).slice(0,60);
+  try{ localStorage.setItem(PHRASE_KEY,JSON.stringify(Object.fromEntries(keep))); }catch(_){ }
+}
+function phraseList(cur){
+  const score={};
+  for(const [k,c] of Object.entries(phraseStore()))score[k]=(score[k]||0)+c;
+  for(const p of photos){ const d=(p.desc||'').trim(); if(d.length>=3&&d.length<=80)score[d]=(score[d]||0)+2; }
+  cur=(cur||'').trim().toLowerCase();
+  const last=cur.split(/[,;]\s*/).pop();
+  return Object.entries(score)
+    .filter(([k])=>k.toLowerCase()!==cur&&(!last||k.toLowerCase().startsWith(last)||!cur))
+    .sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>k);
+}
+let phraseFor=null;
+function showPhrases(inp){
+  let bar=$('phraseBar');
+  if(!bar){ /* recreate if a torn-down container took it */
+    bar=document.createElement('div'); bar.id='phraseBar'; bar.className='no-print'; bar.hidden=true;
+    bar.setAttribute('role','listbox'); bar.setAttribute('aria-label','Quick phrases');
+  }
+  const list=phraseList(inp.value);
+  if(!list.length){ hidePhrases(); return; }
+  phraseFor=inp;
+  bar.replaceChildren(...list.map(t=>{
+    const b=document.createElement('button'); b.type='button'; b.className='phrase'; b.textContent=t; b.setAttribute('role','option');
+    /* pointerdown + preventDefault keeps the keyboard up */
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); applyPhrase(t); });
+    b.addEventListener('click',e=>{ if(e.detail===0)applyPhrase(t); }); /* keyboard Enter */
+    return b;
+  }));
+  const host=inp.id==='lbDesc'?$('lbNav'):(inp.closest('.desc-wrap')||inp);
+  host.insertAdjacentElement('afterend',bar);
+  bar.hidden=false;
+}
+function hidePhrases(){
+  const bar=$('phraseBar'); phraseFor=null; if(!bar)return;
+  bar.hidden=true;
+  /* park it back in the log so a popup, sheet or rebuilt row can't take it with them */
+  const home=$('logHint'); if(home&&bar.previousElementSibling!==home)home.insertAdjacentElement('afterend',bar);
+}
+function applyPhrase(t){
+  const inp=phraseFor; if(!inp)return;
+  const v=inp.value.trim(), parts=v.split(/([,;]\s*)/), last=(parts[parts.length-1]||'').toLowerCase();
+  if(!v)inp.value=t;
+  else if(last&&t.toLowerCase().startsWith(last)){ parts[parts.length-1]=t; inp.value=parts.join(''); }
+  else inp.value=v+', '+t;
+  inp.dispatchEvent(new Event('input',{bubbles:true}));
+  rememberPhrase(t);
+  showPhrases(inp);
 }
 function buildRow(p){
   const tr=document.createElement('tr');
@@ -2734,6 +3258,7 @@ function buildRow(p){
   });
   tdS.appendChild(ck);
   if(p.inReport===false)tr.classList.add('no-rep');
+  if(!(p.desc||'').trim())tr.classList.add('no-notes');
   const ob=document.createElement('div'); ob.className='ord-btns no-print';
   const up=document.createElement('button'); up.type='button'; up.textContent='▲';
   up.title='Move up'; up.setAttribute('aria-label','Move station '+p.station+' up');
@@ -2743,12 +3268,14 @@ function buildRow(p){
   del.type='button'; del.className='del-btn'; del.textContent='✕';
   del.title='Remove this photo'; del.setAttribute('aria-label','Remove station '+p.station);
   del.addEventListener('click',()=>{
-    if(!confirm('Remove Station '+p.station+' ('+p.name+') from the project?'))return;
     if(p.marker&&markerLayer)markerLayer.removeLayer(p.marker);
-    URL.revokeObjectURL(p.url);
-    photos.splice(photos.indexOf(p),1);
+    const idx=photos.indexOf(p), stn=p.station;
+    photos.splice(idx,1);
     renumberAndRender();
-    notice('Station removed. Remaining photos renumbered.');
+    /* no "are you sure?": it happens now, with a few seconds to take it back */
+    offerUndo('Station '+stn+' removed',
+      ()=>{ photos.splice(Math.min(idx,photos.length),0,p); renumberAndRender(); },
+      ()=>{ URL.revokeObjectURL(p.url); });
   });
   const moveBy=d=>movePhoto(photos.indexOf(p),photos.indexOf(p)+d);
   /* drag the station disc to reorder (arrows stay for precision) */
@@ -2820,6 +3347,7 @@ function buildRow(p){
   din.type='text'; din.className='desc-in'; din.placeholder='view / feature / notes…';
   din.value=p.desc;
   din.addEventListener('input',()=>{p.desc=din.value;scheduleAutosave();});
+  din.dataset.pid=p.id;
   const mic=document.createElement('button');
   mic.type='button'; mic.className='mic-btn'; mic.textContent='🎙';
   mic.title='Dictate description';
@@ -2893,6 +3421,14 @@ function buildRow(p){
 
   paintCoordCell(p,tdC,tr);
   return tr;
+}
+/* scroll the log to a station's row and flash it, so its notes are easy to find */
+function jumpToLogRow(p){
+  const tr=document.querySelector('#logBody tr[data-pid="'+p.id+'"]'); if(!tr)return;
+  const f=$('logFilter'); if(f&&f.value&&tr.style.display==='none'){ f.value=''; f.dispatchEvent(new Event('input')); }
+  tr.scrollIntoView({behavior:'smooth',block:'center'});
+  tr.classList.remove('row-flash'); void tr.offsetWidth; tr.classList.add('row-flash');
+  setTimeout(()=>tr.classList.remove('row-flash'),1800);
 }
 function noPrev(txt){
   const d=document.createElement('div'); d.className='noprev'; d.textContent=txt; return d;
@@ -3006,7 +3542,25 @@ function setAllInReport(v){
   });
   updateReportCount(); scheduleAutosave();
 }
+function openDrawer(){
+  const d=$('drawer'); if(!d)return;
+  d.hidden=false; $('drawerScrim').hidden=false; $('moreBtn').setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>{ d.classList.add('in'); $('drawerScrim').classList.add('in'); });
+}
+function closeDrawer(){
+  const d=$('drawer'); if(!d||d.hidden)return;
+  d.classList.remove('in'); $('drawerScrim').classList.remove('in'); $('moreBtn').setAttribute('aria-expanded','false');
+  d.hidden=true; $('drawerScrim').hidden=true;
+}
+function updateHdrProj(){
+  const el=$('hdrProjName'); if(!el)return;
+  let cn=''; try{ cn=curName||''; }catch(_){ } /* curName is declared further down the script */
+  const v=($('tbProject')&&$('tbProject').value||'').trim()||cn;
+  el.textContent=v||'Untitled project';
+}
 function updateSummary(){
+  document.body.classList.toggle('has-photos',photos.length>0);
+  updateHdrProj();
   const n=photos.length, left=targetsLeft().length;
   const tl=left?left+' last-visit station'+(left===1?'':'s')+' to shoot':'';
   if(!n){ $('summary').textContent=tl||'no photos loaded'; return; }
@@ -3015,6 +3569,7 @@ function updateSummary(){
   $('summary').textContent=loc+'/'+n+' located · '+brg+' with bearing'+(tl?' · '+tl:'');
 }
 function updateCaption(){
+  updateHdrProj();
   const proj=$('tbProject').value.trim();
   const fig=$('tbFigure').value.trim()||'1';
   const n=photos.length;
@@ -3113,6 +3668,7 @@ async function openCapture(){
     return;
   }
   closeLightbox();
+  updateWakeLock();
   /* some phones remember digital zoom on the camera track — reset to 1× */
   try{
     const vt=camStream.getVideoTracks()[0];
@@ -3297,7 +3853,7 @@ async function switchLensDevice(i){
   }catch(err){ notice('Could not switch lens ('+err.name+').',true); return; }
   camDevIdx=i;
   if(camStream)camStream.getTracks().forEach(t=>t.stop());
-  camStream=s; $('camVideo').srcObject=s;
+  camStream=s; $('camVideo').srcObject=s; updateWakeLock();
   buildLensControls();
 }
 /* ---- retake mode: ghost the original shot + guide back to the spot ---- */
@@ -3403,7 +3959,7 @@ async function camReacquire(){
   }catch(_){ return; /* keep the old stream rather than dying on rotate */ }
   if(!camStream){ s.getTracks().forEach(t=>t.stop()); return; } /* closed while waiting */
   camStream.getTracks().forEach(t=>t.stop());
-  camStream=s; $('camVideo').srcObject=s;
+  camStream=s; $('camVideo').srcObject=s; updateWakeLock();
   buildLensControls();
 }
 /* pinch-to-zoom on the viewfinder */
@@ -3455,6 +4011,7 @@ function camPinchEnd(e){
 function camBlockGesture(e){ e.preventDefault(); }
 function closeCapture(){
   if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  updateWakeLock();
   if(camWatchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(camWatchId);camWatchId=null;}
   if(camOrientHandler){window.removeEventListener(camOrientEvent,camOrientHandler);camOrientHandler=null;}
   const ov=$('camOverlay');
@@ -3530,6 +4087,7 @@ async function shootStation(){
   }
   camLastP=p; const cm=$('camMic'); if(cm)cm.hidden=false;
   const f=$('camFlash'); f.style.opacity='0.9'; setTimeout(()=>{f.style.opacity='0';},120);
+  buzz(pos?40:[40,80,40]); /* one buzz saved; a double buzz = saved without a GPS fix */
   const t=$('camToast');
   t.textContent=(retakeTarget?'Repeat of station '+retakeTarget.station+' \u2713 (now station '+p.station+')'
     :'Station '+p.station+' \u2713')+(pos?'':' \u2014 no GPS fix, place it on the map');
@@ -3539,11 +4097,9 @@ async function shootStation(){
 /* ================= clear ================= */
 function clearAll(){
   if(!hasContent())return;
-  if(!confirm(photos.length
-    ?('Remove all '+photos.length+' photos and reset the plan?')
-    :'Clear the map markup and start fresh?'))return;
   disarmPlace();
-  for(const p of photos)URL.revokeObjectURL(p.url);
+  const was={photos:photos.slice(), manualOrder, figAnn:figAnn.slice(), track:track.slice(), trackShow, targets:targets.slice()};
+  const n=photos.length;
   photos=[];
   manualOrder=false;
   figAnn=[]; if(fig.layer)fig.layer.clearLayers();
@@ -3554,6 +4110,35 @@ function clearAll(){
   renumberAndRender();
   /* clears the OPEN project only (other projects are untouched) — and sticks */
   scheduleAutosave(true); flushAutosave();
+  offerUndo(n?('Project cleared · '+n+' photo'+(n===1?'':'s')+' removed'):'Map markup cleared',
+    ()=>{
+      photos=was.photos; manualOrder=was.manualOrder; figAnn=was.figAnn;
+      track=was.track; trackShow=was.trackShow; updateTrackLine();
+      targets=was.targets; renderTargets(); renderFigAnn();
+      renumberAndRender(); scheduleAutosave(true); flushAutosave();
+    },
+    ()=>{ for(const p of was.photos)URL.revokeObjectURL(p.url); });
+}
+/* ---- undo bar: destructive taps act at once and can be taken back for a few seconds ---- */
+let undoState=null;
+function offerUndo(msg,undoFn,commitFn){
+  finishUndo();
+  const bar=$('undoBar'); if(!bar){ if(commitFn)commitFn(); return; }
+  $('undoMsg').textContent=msg;
+  bar.hidden=false; requestAnimationFrame(()=>bar.classList.add('in'));
+  undoState={undoFn,commitFn,proj:curProj,timer:setTimeout(finishUndo,7000)};
+}
+function hideUndo(){ const bar=$('undoBar'); if(bar){ bar.classList.remove('in'); bar.hidden=true; } }
+function finishUndo(){
+  if(!undoState)return;
+  const u=undoState; undoState=null; clearTimeout(u.timer); hideUndo();
+  if(u.commitFn)u.commitFn();
+}
+function runUndo(){
+  if(!undoState)return;
+  const u=undoState; undoState=null; clearTimeout(u.timer); hideUndo();
+  if(u.proj!==curProj){ if(u.commitFn)u.commitFn(); return; } /* belt and braces: project changed */
+  u.undoFn(); buzz(15);
 }
 
 /* ================= save / reopen project (.groundplot) ================= */
@@ -3750,7 +4335,7 @@ async function openProjectFile(file){
         return e?await e.async('blob'):null;
       });
     if(autoT){clearTimeout(autoT);autoT=null;}
-    curProj=newProjId(); curName=file.name.replace(/\.[^.]+$/,''); curLoaded=true; autoFilesDirty=true;
+    curProj=newProjId(); curName=file.name.replace(/\.[^.]+$/,''); curLoaded=true; autoFilesDirty=true; updateHdrProj();
     await autosaveNow();
     notice('Project file opened as “'+projDisplayName()+'” — '+photos.length+' photo(s). It’s now in your project list.');
   }catch(err){
@@ -3759,6 +4344,7 @@ async function openProjectFile(file){
   }
 }
 async function loadProjectData(data,getPhotoBlob,getPlanBlob){
+  finishUndo(); /* an Undo offered in the old project must never land in this one */
   photos.forEach(p=>URL.revokeObjectURL(p.url));
   photos=[]; disarmPlace();
   const m=data.meta||{};
@@ -3963,7 +4549,7 @@ async function loadProjectById(id){
     async i=>(files[i]&&files[i].blob)||null,
     async n=>(plan&&plan.blob)||null);
   if(autoT){clearTimeout(autoT);autoT=null;}
-  curProj=id; curName=(ent&&ent.name)||''; curLoaded=true; autoFilesDirty=false;
+  curProj=id; curName=(ent&&ent.name)||''; curLoaded=true; autoFilesDirty=false; updateHdrProj();
   await idbSet('curProj',id);
   return true;
 }
@@ -3996,6 +4582,7 @@ function autosaveNow(){
   });
 }
 function scheduleAutosave(filesToo){
+  queueNeedNotes();
   if(!('indexedDB' in window))return;
   if(filesToo)autoFilesDirty=true;
   clearTimeout(autoT);
@@ -5701,6 +6288,8 @@ function openLightbox(p){
   lb.p=p; lb.sel=-1; lb.drawing=null; lb.hdrag=null; lb.mdrag=null;
   $('lbDel').disabled=true; $('lbEdit').disabled=true;
   $('lbStn').textContent=p.station; $('lbName').textContent=p.name;
+  $('lbDesc').value=p.desc||'';
+  const nav=lbNeighbours(p); $('lbPrev').disabled=!nav.prev; $('lbNext').disabled=!nav.next;
   const img=$('lbImg');
   img.onload=()=>renderLb();
   img.src=p.url;
@@ -5713,7 +6302,27 @@ function closeLightbox(){
   const p=lb.p; lb.p=null; lb.drawing=null; lb.hdrag=null; lb.mdrag=null;
   $('lbOverlay').hidden=true;
   document.body.style.overflow='';
+  syncRowDesc(p);
   burnThumb(p); scheduleAutosave();
+}
+/* step through stations in the full-size view (HEIC can't be shown, so it's skipped) */
+function lbNeighbours(p){
+  const i=photos.indexOf(p);
+  let prev=null,next=null;
+  for(let j=i-1;j>=0;j--)if(!photos[j].heic){prev=photos[j];break;}
+  for(let j=i+1;j<photos.length;j++)if(!photos[j].heic){next=photos[j];break;}
+  return {prev,next};
+}
+function lbGo(d){
+  if(!lb.p)return;
+  const n=lbNeighbours(lb.p)[d<0?'prev':'next']; if(!n)return;
+  closeLightbox(); openLightbox(n);
+}
+/* a description edited outside the log (photo view, station sheet) shows in its row */
+function syncRowDesc(p){
+  const r=document.querySelector('#logBody tr[data-pid="'+p.id+'"] td:nth-child(3) .desc-in');
+  if(r&&r.value!==(p.desc||''))r.value=p.desc||'';
+  queueNeedNotes();
 }
 function lbRel(ev){
   const r=$('lbSvg').getBoundingClientRect();
@@ -5959,8 +6568,8 @@ function loadScriptOnce(src){return new Promise((res,rej)=>{
 async function loadPdfJs(){
   if(window.pdfjsLib)return true;
   try{
-    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    await loadScriptOnce('vendor/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
     return true;
   }catch(_){return false;}
 }
@@ -6132,7 +6741,7 @@ function showTransfer(){
   if(window.QRCode){ draw(); return; }
   /* lazy-load the QR library only when someone actually transfers */
   const s=document.createElement('script');
-  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.src='vendor/qrcode.min.js';
   s.onload=draw;
   s.onerror=()=>{ /* no QR — the link text above still works */ };
   document.head.appendChild(s);
@@ -6942,7 +7551,7 @@ function cleanupPrintFigures(){
    worker, so after the first online use this works offline too.
    Text in this PDF is an image (not selectable); Print / Save as PDF still gives
    a text PDF on a computer. */
-const H2C_URL='https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js';
+const H2C_URL='./vendor/html2canvas-pro.min.js';
 const H2C_SRI='sha384-6qZO6lryREJ+dPJtvG/S58G/8Jm3fc7nfePtV+qTf0t/8rQ5w2BoZQKibkUPIDki'; /* pinned: the CDN must serve exactly this file */
 const PX_PER_MM=96/25.4;
 const PDF_PAGE_MM={'letter-p':[215.9,279.4],'letter-l':[279.4,215.9],'tabloid-l':[431.8,279.4],'a3-l':[420,297]};
@@ -7250,33 +7859,88 @@ function buildPhotoSheets(){
 (function init(){
   initMap();
 
-  /* dropdown menus */
-  document.querySelectorAll('.menu-wrap > .menu-btn').forEach(b=>{
-    b.addEventListener('click',e=>{
-      e.stopPropagation();
-      const w=b.parentElement, was=w.classList.contains('open');
-      document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
-      if(!was){
-        w.classList.add('open');
-        /* clamp to viewport: try left-aligned, flip right if it overflows */
-        const m=w.querySelector('.menu');
-        m.classList.remove('right'); m.style.left=''; m.style.right='';
-        const r=m.getBoundingClientRect();
-        if(r.width>0){
-          if(r.right>window.innerWidth-8)m.classList.add('right');
-          const r2=m.getBoundingClientRect();
-          if(r2.left<8){ m.classList.remove('right'); m.style.left='8px'; m.style.position='fixed'; m.style.top=(w.getBoundingClientRect().bottom+4)+'px'; }
-        }
-      }
-    });
+  /* the menu: one sheet with Project / Map / Report / Export tabs */
+  const drawer=$('drawer'), scrim=$('drawerScrim');
+  const showTab=t=>{
+    document.querySelectorAll('.dr-tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===t)));
+    document.querySelectorAll('#drawer .menu').forEach(m=>{ m.hidden=m.dataset.group!==t; });
+    try{localStorage.setItem('gp_menuTab',t);}catch(e){}
+  };
+  document.querySelectorAll('.dr-tab').forEach(x=>x.addEventListener('click',()=>showTab(x.dataset.tab)));
+  try{ const t=localStorage.getItem('gp_menuTab'); if(t&&document.querySelector('.dr-tab[data-tab="'+t+'"]'))showTab(t); }catch(e){}
+  $('moreBtn').addEventListener('click',()=>{ if(drawer.hidden)openDrawer(); else closeDrawer(); });
+  $('drawerClose').addEventListener('click',closeDrawer);
+  scrim.addEventListener('click',closeDrawer);
+  /* any action in the menu closes it, so the dialog it opens (or the map) is in view */
+  drawer.querySelectorAll('.menu .btn,.dr-quick .btn,.dr-foot .btn').forEach(i=>i.addEventListener('click',closeDrawer));
+  /* swipe the sheet down to close it */
+  let dy0=null;
+  drawer.addEventListener('touchstart',e=>{ dy0=(e.target.closest('.dr-grab,.dr-head'))?e.touches[0].clientY:null; },{passive:true});
+  drawer.addEventListener('touchend',e=>{ if(dy0!=null&&e.changedTouches[0].clientY-dy0>50)closeDrawer(); dy0=null; },{passive:true});
+  $('hdrProj').addEventListener('click',()=>$('projBtn').click());
+  $('tbProject').addEventListener('input',updateHdrProj);
+  $('addPhotosBtn').addEventListener('click',()=>$('fileInput').click());
+  $('undoBtn').addEventListener('click',runUndo);
+  $('needNotesBtn').addEventListener('click',nextNeedsNotes);
+  /* photo view: step between stations, edit the description under the photo */
+  $('lbPrev').addEventListener('click',()=>lbGo(-1));
+  $('lbNext').addEventListener('click',()=>lbGo(1));
+  $('lbDesc').addEventListener('input',()=>{ if(!lb.p)return; lb.p.desc=$('lbDesc').value; scheduleAutosave(); });
+  let lx0=null,ly0=null;
+  $('lbNav').addEventListener('touchstart',e=>{ if(e.target.id==='lbDesc')return; lx0=e.touches[0].clientX; ly0=e.touches[0].clientY; },{passive:true});
+  $('lbNav').addEventListener('touchend',e=>{
+    if(lx0==null)return; const dx=e.changedTouches[0].clientX-lx0, dy=e.changedTouches[0].clientY-ly0; lx0=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)lbGo(dx<0?1:-1);
+  },{passive:true});
+  document.addEventListener('keydown',e=>{
+    if(!lb.p||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+    if(e.key==='ArrowRight')lbGo(1); else if(e.key==='ArrowLeft')lbGo(-1);
   });
-  document.addEventListener('click',e=>{
-    if(!(e.target.closest&&e.target.closest('.menu-wrap')))
-      document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
+  /* quick phrases on any description box: the log, the station sheet, the photo view */
+  const isDesc=t=>t&&t.matches&&t.matches('#logBody td:nth-child(3) .desc-in,.sc-desc,#lbDesc');
+  document.addEventListener('focusin',e=>{ if(isDesc(e.target))showPhrases(e.target); });
+  document.addEventListener('input',e=>{ if(isDesc(e.target)&&e.target===phraseFor)showPhrases(e.target); });
+  document.addEventListener('focusout',e=>{
+    if(!isDesc(e.target))return;
+    rememberPhrase(e.target.value);
+    setTimeout(()=>{ if(phraseFor===e.target&&document.activeElement!==e.target)hidePhrases(); },150);
   });
-  document.querySelectorAll('.menu .btn').forEach(i=>i.addEventListener('click',()=>{
-    document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
-  }));
+  /* phones: swipe a log card left to remove it (Undo brings it back) */
+  let sw=null;
+  $('logBody').addEventListener('touchstart',e=>{
+    if(!useStnSheet())return;
+    const tr=e.target.closest('tr[data-pid]');
+    if(!tr||e.target.closest('input,button,a,.stn-num,img,.noprev'))return;
+    sw={tr,x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,on:false};
+  },{passive:true});
+  $('logBody').addEventListener('touchmove',e=>{
+    if(!sw)return;
+    const dx=e.touches[0].clientX-sw.x, dy=e.touches[0].clientY-sw.y;
+    if(!sw.on){ if(Math.abs(dy)>12){sw=null;return;} if(dx<-12)sw.on=true; else return; }
+    sw.dx=Math.min(0,dx);
+    sw.tr.style.transform='translateX('+sw.dx+'px)';
+    sw.tr.classList.toggle('swipe-del',sw.dx<-110);
+  },{passive:true});
+  $('logBody').addEventListener('touchend',()=>{
+    if(!sw)return; const s0=sw; sw=null;
+    if(s0.dx<-110){ const d=s0.tr.querySelector('.del-btn'); if(d)d.click(); }
+    else{ s0.tr.style.transform=''; s0.tr.classList.remove('swipe-del'); }
+  },{passive:true});
+  $('logBody').addEventListener('touchcancel',()=>{
+    if(!sw)return; sw.tr.style.transform=''; sw.tr.classList.remove('swipe-del'); sw=null;
+  },{passive:true});
+  $('stnSheetX').addEventListener('click',closeStnSheet);
+  /* a button in the sheet (Move, Retake, Photo, In log, Maps) hands off: close after it runs */
+  $('stnSheetBody').addEventListener('click',e=>{ if(e.target.closest('.sp-btns button,a.gmap-link,img.zoom'))setTimeout(closeStnSheet,0); });
+  let sy0=null;
+  $('stnSheet').addEventListener('touchstart',e=>{ sy0=e.target.closest('.dr-grab,.stn-pop .t,.stn-pop img')?e.touches[0].clientY:null; },{passive:true});
+  $('stnSheet').addEventListener('touchend',e=>{ if(sy0!=null&&e.changedTouches[0].clientY-sy0>50)closeStnSheet(); sy0=null; },{passive:true});
+  $('legendBar').addEventListener('click',()=>$('legendBar').classList.toggle('open'));
+  $('tbToggle').addEventListener('click',()=>{
+    const open=!$('sheet').classList.contains('tb-open');
+    $('sheet').classList.toggle('tb-open',open);
+    $('tbToggle').setAttribute('aria-expanded',String(open));
+  });
 
   const dz=$('dropzone'), fi=$('fileInput');
   dz.addEventListener('click',()=>fi.click());
@@ -7285,6 +7949,17 @@ function buildPhotoSheets(){
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
   dz.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files)ingestFiles(e.dataTransfer.files); });
+  /* with the drop strip hidden, photos can be dropped anywhere on the page */
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  let dragN=0;
+  document.addEventListener('dragenter',e=>{ if(hasFiles(e)){dragN++;document.body.classList.add('drag-any');} });
+  document.addEventListener('dragleave',()=>{ if(--dragN<=0){dragN=0;document.body.classList.remove('drag-any');} });
+  document.addEventListener('dragover',e=>{ if(hasFiles(e)&&!e.defaultPrevented)e.preventDefault(); });
+  document.addEventListener('drop',e=>{
+    dragN=0; document.body.classList.remove('drag-any');
+    if(e.defaultPrevented||!hasFiles(e))return;
+    e.preventDefault(); ingestFiles(e.dataTransfer.files);
+  });
 
   /* project save / open */
   $('saveBtn').addEventListener('click',saveProject);
@@ -7641,6 +8316,21 @@ function buildPhotoSheets(){
   $('tbDate').addEventListener('input',scheduleAutosave);
 
   $('captureBtn').addEventListener('click',openCapture);
+  /* home-screen shortcuts (long-press the icon): ?action=capture / ?action=projects */
+  try{
+    const qs=new URLSearchParams(location.search), act=qs.get('action');
+    if(act){
+      history.replaceState(null,'',location.pathname+location.hash);
+      setTimeout(()=>{ if(act==='capture')openCapture(); else if(act==='projects')$('projBtn').click(); },400);
+    }
+  }catch(_){ }
+  /* installed app on a computer: double-clicking a .groundplot file opens it here */
+  if('launchQueue' in window&&window.launchQueue.setConsumer){
+    window.launchQueue.setConsumer(async params=>{
+      const h=params&&params.files&&params.files[0]; if(!h)return;
+      try{ await projReady; await openProjectFile(await h.getFile()); }catch(err){ notice('Could not open that project file ('+(err&&err.message||err)+').',true); }
+    });
+  }
   $('camClose').addEventListener('click',closeCapture);
   $('camCal').addEventListener('click',calibrateCompass);
   $('camShutter').addEventListener('click',shootStation);
@@ -7690,10 +8380,10 @@ function buildPhotoSheets(){
   /* some browsers (Samsung Internet, iOS) never fire beforeinstallprompt —
      offer the button anyway and explain the manual route */
   if(!isStandalone&&/^https?:$/.test(location.protocol))
-    $('installBtn').style.display='inline-block';
+    $('installBtn').style.display='inline-flex';
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault(); deferredPrompt=e;
-    $('installBtn').style.display='inline-block';
+    $('installBtn').style.display='inline-flex';
   });
   window.addEventListener('appinstalled',()=>{
     deferredPrompt=null; $('installBtn').style.display='none';

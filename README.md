@@ -25,11 +25,11 @@ Environmental field work (reclamation checks, Phase 1/2 ESAs, spill response, an
 
 - `app/index.html` — the entire application: inline CSS + JS, no build step, no framework
 - `app/sw.js` — service worker (offline shell + tile cache)
-- Runtime deps from CDN: [Leaflet](https://leafletjs.com) 1.9.4, [JSZip](https://stuk.github.io/jszip/) 3.10.1, [exifr](https://github.com/MikeKovarik/exifr) 7.1.3
+- Runtime libraries ship with the app in `app/vendor/` (no CDN at runtime): [Leaflet](https://leafletjs.com) 1.9.4, [JSZip](https://stuk.github.io/jszip/) 3.10.1, [exifr](https://github.com/MikeKovarik/exifr) 7.1.3, html2canvas-pro, pdf.js, qrcodejs — see `app/vendor/README.md`
 - All file formats (DOCX, Shapefile, KML, GeoJSON, project zips) are generated client-side
 - `site/` — the groundplot.ca pages around the app (landing page, guide, privacy, robots, sitemap)
 
-One file means anyone can read the whole app top to bottom, and deployment is "copy two files to any static host". We intend to keep it that way.
+One file means anyone can read the whole app top to bottom, and deployment is "copy the app folder to any static host". We intend to keep it that way.
 
 ## Run it locally
 
