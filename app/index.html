@@ -128,34 +128,6 @@ main{max-width:1080px;margin:0 auto;padding:16px}
 #dropzone .dz-main{font-family:var(--head);font-weight:600;font-size:16px}
 #dropzone .dz-hint{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin-top:4px}
 #dropzone .dz-priv{font-family:var(--mono);font-size:11px;color:var(--green);margin-top:8px}
-.toolbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin:var(--sp-4) 0 var(--sp-3)}
-.menu-wrap{position:relative;display:inline-block}
-.menu-btn::after{content:" ▾";font-size:11px;color:var(--ink-soft)}
-.menu-wrap.open .menu-btn{background:var(--ink);color:#fff}
-.menu-wrap.open .menu-btn::after{color:#AEB9BF}
-.menu{
-  position:absolute;top:calc(100% + 4px);left:0;z-index:1200;
-  background:var(--white);border:1.5px solid var(--ink);border-radius:4px;
-  box-shadow:0 5px 16px rgba(38,50,59,.28);
-  min-width:220px;max-width:calc(100vw - 16px);padding:4px;flex-direction:column;gap:2px;
-}
-.menu.right{left:auto;right:0}
-.menu{display:flex;visibility:hidden;pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .14s ease,transform .14s ease,visibility .14s}
-.menu-wrap.open .menu{visibility:visible;pointer-events:auto;opacity:1;transform:none}
-.menu .btn{
-  border:none;background:none;text-align:left;width:100%;
-  border-radius:3px;min-height:42px;padding:9px 12px;font-weight:500;
-}
-.menu .btn:hover{background:var(--paper-2)}
-.menu .btn:disabled{opacity:.4}
-#summary{
-  font-family:var(--mono);font-size:13px;color:var(--ink-soft);
-  padding:6px 10px;border-left:3px solid var(--orange);background:var(--paper-2);
-}
-@media (max-width:640px){
-  .toolbar .btn{flex:1 1 45%;}
-}
-
 /* ---------- sheet (report figure) ---------- */
 #sheet{
   background:var(--white);border:2px solid var(--ink);margin-top:18px;
@@ -702,6 +674,188 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 .pro-card select{font-family:var(--mono);font-size:16px;padding:8px;border:1px solid var(--line);border-radius:3px;margin:6px 0;width:100%}
 .pro-card .fld{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:8px}
 
+/* ================= v1.8 layout: map first, one action bar, one menu ================= */
+/* header: brand + the open project (tap for the project list) */
+header{flex-wrap:nowrap;gap:12px}
+#hdrProj{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  background:none;border:none;border-left:1px solid #3E4D57;color:#fff;
+  padding:3px 4px 3px 14px;margin-left:4px;text-align:left;cursor:pointer;border-radius:0;
+}
+#hdrProj:hover #hdrProjName{text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:3px}
+#hdrProjName{
+  font-family:var(--head);font-weight:600;font-size:16px;letter-spacing:.01em;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#hdrProjName::after{content:" ▾";font-size:11px;color:#AEB9BF}
+#summary{
+  font-family:var(--mono);font-size:11.5px;color:#AEB9BF;letter-spacing:.02em;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* intake: a slim strip, not a big box */
+#dropzone{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px}
+#dropzone .dz-icon{margin:0;flex:none}
+#dropzone .dz-txt{min-width:0}
+/* once a project has photos the strip goes: Photos in the bar adds more, and files can be dropped anywhere */
+body.has-photos #dropzone{display:none}
+body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
+
+/* action bar (wide screens: a sticky toolbar above the map) */
+#actionBar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:12px 0 0;padding:8px 0;position:sticky;top:0;z-index:1100;
+  background:var(--paper);
+}
+.ab-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--head);font-weight:600;font-size:14px;letter-spacing:.03em;
+  border:1.5px solid var(--ink);background:var(--white);color:var(--ink);
+  padding:9px 14px;border-radius:6px;cursor:pointer;min-height:44px;
+  transition:background .12s ease,transform .06s ease;
+}
+.ab-btn:hover{background:var(--paper-2)}
+.ab-btn:active:not(:disabled){transform:translateY(1px)}
+.ab-btn:disabled{opacity:.45;cursor:not-allowed}
+.ab-btn svg{flex:none}
+#printBtn::before,#pdfBtn::before{content:"";width:22px;height:22px;flex:none;background:currentColor;
+  -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#printBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='1.5'/%3E%3Cpath d='M7 14h10v7H7z'/%3E%3C/svg%3E")}
+#pdfBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M21 3 3 10.5l7 2.5 2.5 7z'/%3E%3Cpath d='M21 3 10 13'/%3E%3C/svg%3E")}
+#pdfBtn{background:var(--orange);border-color:var(--orange);color:#fff}
+#pdfBtn:hover{filter:brightness(1.06);background:var(--orange)}
+#actionBar #captureBtn{width:auto;max-width:none;margin:0 6px 0 0;padding:8px 18px;gap:10px;border-radius:10px;order:-2}
+#actionBar #captureBtn svg{width:28px;height:28px}
+#actionBar #captureBtn .cap-t{font-size:16px}
+#addPhotosBtn{order:-1;margin-right:auto}
+#moreBtn[aria-expanded="true"]{background:var(--ink);color:#fff}
+
+/* map tools: a stack under the zoom buttons */
+/* below zoom (+/-) and the layers button, which Leaflet stacks top-left at z 1000 */
+#mapTools{position:absolute;left:10px;top:136px;z-index:810;display:flex;flex-direction:column;gap:6px}
+#mapTools #locBtn,#mapTools #pathBtn{position:static;left:auto;top:auto}
+.mt-btn{
+  width:36px;height:36px;border-radius:4px;border:2px solid rgba(0,0,0,.25);
+  background:#fff;cursor:pointer;padding:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.mt-btn svg{display:block}
+.mt-btn.on{background:var(--orange);border-color:#C24A04}
+.mt-btn.on svg path,.mt-btn.on svg rect{stroke:#fff}
+
+/* the menu: a side panel (wide) / bottom sheet (phone) */
+#drawerScrim{position:fixed;inset:0;background:rgba(15,20,24,.5);z-index:1900;opacity:0;transition:opacity .18s ease}
+#drawerScrim.in{opacity:1}
+#drawerScrim[hidden],#drawer[hidden]{display:none}
+#drawer{
+  position:fixed;z-index:1950;top:0;right:0;bottom:0;width:min(380px,100vw);
+  background:var(--paper-2);display:flex;flex-direction:column;
+  box-shadow:-8px 0 28px rgba(15,20,24,.3);border-left:2px solid var(--ink);
+  transform:translateX(100%);transition:transform .2s ease;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#drawer.in{transform:none}
+.dr-grab{display:none}
+.dr-head{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;padding:10px 8px 10px 16px}
+.dr-ttl{font-family:var(--head);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+#drawerClose{background:none;border:none;color:#fff;font-size:18px;width:44px;height:44px;cursor:pointer;border-radius:4px}
+#drawerClose:hover{background:rgba(255,255,255,.1)}
+.dr-quick{padding:12px 14px 0}
+.dr-quick .btn{width:100%}
+.dr-quick .btn[hidden]{display:none}
+.dr-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 14px 0;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--white)}
+.dr-tab{
+  font-family:var(--head);font-weight:600;font-size:13.5px;letter-spacing:.03em;
+  border:none;border-left:1px solid var(--line);background:none;color:var(--ink);
+  min-height:42px;padding:6px 4px;cursor:pointer;
+}
+.dr-tab:first-child{border-left:none}
+.dr-tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.dr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px}
+#drawer .menu{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#drawer .menu[hidden]{display:none}
+#drawer .menu .btn{
+  border:none;border-bottom:1px solid var(--line);border-radius:0;background:none;
+  text-align:left;width:100%;min-height:50px;padding:12px 16px;font-weight:500;font-size:15px;
+}
+#drawer .menu .btn:last-child{border-bottom:none}
+#drawer .menu .btn:hover{background:var(--paper-2)}
+#drawer .menu .btn.danger{color:#B23A0C}
+.dr-foot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.dr-foot .btn{flex:1;font-size:13px;padding:8px 10px}
+
+@media screen and (max-width:760px){
+  main{padding:8px 8px 0}
+  body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  header{padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px}
+  .brand{gap:8px}
+  .brand svg{width:26px;height:26px}
+  .brand h1{font-size:14px;letter-spacing:.12em}
+  .brand .sub{display:none}
+  #hdrProj{padding-left:10px;margin-left:2px}
+  #hdrProjName{font-size:15px}
+  #installBtn{min-height:40px;width:40px;padding:0;font-size:0;flex:none;align-items:center;justify-content:center}
+  #installBtn::before{content:"";width:20px;height:20px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat}
+  /* legend: one line on screen, tap to open; prints in full */
+  #legendBar{max-height:26px;overflow:hidden;cursor:pointer;position:relative;padding-right:26px}
+  #legendBar::after{content:"▾";position:absolute;right:9px;top:5px;font-size:11px;color:var(--ink-soft)}
+  #legendBar.open{max-height:none}
+  #legendBar.open::after{content:"▴"}
+  /* photos already in? the map is the screen. Empty project: a one-line pointer */
+  #dropzone{padding:10px 12px;margin-bottom:8px}
+  #dropzone .dz-hint{display:none}
+  #dropzone .dz-icon svg{width:30px;height:30px}
+  #dropzone .dz-main{font-size:14.5px}
+  #dropzone .dz-priv{font-size:10.5px;margin-top:3px}
+  #sheet{margin-top:0}
+  .sheet-pad{padding:6px}
+  #map{height:62vh;height:62svh;min-height:320px}
+  /* thumb bar */
+  #actionBar{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1500;margin:0;
+    display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:0;
+    background:var(--ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow:0 -2px 12px rgba(15,20,24,.3);
+  }
+  .ab-btn{
+    flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;border:none;border-radius:8px;
+    background:none;color:#DCE3E0;font-size:11px;letter-spacing:.02em;font-weight:600;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ab-btn:hover{background:rgba(255,255,255,.06)}
+  .ab-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #pdfBtn{background:none;color:#FF8A3D}
+  #pdfBtn:hover{background:rgba(255,255,255,.06)}
+  #printBtn{font-size:0}
+  #printBtn::after{content:"Print";font-size:11px}
+  #addPhotosBtn{order:1;margin:0}
+  #printBtn{order:2}
+  #actionBar #captureBtn{order:3}
+  #pdfBtn{order:4}
+  #moreBtn{order:5}
+  #moreBtn[aria-expanded="true"]{background:rgba(255,255,255,.12);color:#fff}
+  #actionBar #captureBtn{
+    justify-self:center;width:66px;height:66px;padding:0;margin:-26px 0 0;border-radius:50%;
+    border:3px solid var(--ink);gap:0;
+    box-shadow:0 3px 0 #B34503,0 6px 16px rgba(0,0,0,.45);
+  }
+  #actionBar #captureBtn svg{width:32px;height:32px}
+  #actionBar #captureBtn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* bigger targets for gloves */
+  #mapTools{gap:8px}
+  #mapTools #locBtn,#mapTools #pathBtn,.mt-btn{width:40px;height:40px;padding:6px}
+  /* menu becomes a bottom sheet, in reach of the thumb */
+  #drawer{
+    top:auto;left:0;right:0;width:auto;max-height:84vh;max-height:84svh;
+    border-left:none;border-top:2px solid var(--ink);border-radius:14px 14px 0 0;overflow:hidden;
+    transform:translateY(100%);box-shadow:0 -8px 28px rgba(15,20,24,.35);
+  }
+  #drawer.in{transform:none}
+  .dr-grab{display:block;position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#5A6A74}
+  .dr-head{padding-top:16px}
+}
+
 /* ---------- print ---------- */
 @media print{
   body{padding-bottom:12mm}
@@ -800,31 +954,20 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <path d="M32 56 L26 32 L32 36 L38 32 Z" fill="#fff" opacity=".85"/>
       <circle cx="32" cy="32" r="3" fill="#fff"/>
     </svg>
-    <div>
+    <div class="brand-txt">
       <h1>GroundPlot</h1>
       <div class="sub">photo-station plotter · EXIF stays on device</div>
     </div>
   </div>
-  <div class="spacer"></div>
+  <button id="hdrProj" type="button" title="Open the project list" aria-label="Current project. Tap to open the project list">
+    <span id="hdrProjName">Untitled project</span>
+    <span id="summary">no photos loaded</span>
+  </button>
   <button id="installBtn" class="btn ghost" type="button">Install app</button>
 </header>
 
 <main>
   <div id="notices" aria-live="polite"></div>
-
-  <button id="captureBtn" class="no-print" type="button">
-    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/>
-      <rect x="22" y="8" width="20" height="10" rx="3" fill="#fff"/>
-      <circle cx="32" cy="35" r="12" fill="#F25C05"/>
-      <circle cx="32" cy="35" r="6.5" fill="#fff"/>
-      <circle cx="49" cy="24" r="3" fill="#F25C05"/>
-    </svg>
-    <span>
-      <span class="cap-t">Capture station</span>
-      <span class="cap-s">opens camera · stamps live GPS + compass</span>
-    </span>
-  </button>
 
   <div id="dropzone" class="no-print" role="button" tabindex="0"
        aria-label="Add photos: drop files here or tap to choose from your camera roll">
@@ -835,26 +978,60 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <text x="32" y="37" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#fff">1</text>
       </svg>
     </div>
-    <div class="dz-main">Drop site photos here, or tap to choose</div>
-    <div class="dz-hint">JPEG · PNG · HEIC — camera-roll picker opens on phones</div>
-    <div class="dz-priv">▸ processed entirely in your browser — nothing is uploaded</div>
+    <div class="dz-txt">
+      <div class="dz-main">Drop site photos here, or tap to choose</div>
+      <div class="dz-hint">JPEG · PNG · HEIC — camera-roll picker opens on phones</div>
+      <div class="dz-priv">▸ processed entirely in your browser — nothing is uploaded</div>
+    </div>
     <input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple hidden>
   </div>
 
-  <div class="toolbar no-print">
-    <span id="summary">no photos loaded</span>
-    <span class="spacer"></span>
-    <button id="measBtn" class="btn" type="button">Measure</button>
-    <button id="figOpenBtn" class="btn" type="button">Site diagram ✏</button>
-    <button id="printBtn" class="btn primary" type="button" disabled>Print / Save as PDF</button>
-    <button id="pdfBtn" class="btn primary" type="button" disabled title="Build the report as a PDF file on this device, ready to send by email, Teams or text">Send PDF</button>
-    <button id="proPrevBtn" class="btn" type="button" disabled hidden title="See the full Pro report — cover page, clean figures, photo sheets — stamped as a preview">Preview Pro PDF</button>
-  </div>
+  <!-- main actions: a thumb bar pinned to the bottom on phones, a toolbar above the map on wider screens -->
+  <nav id="actionBar" class="no-print" aria-label="Main actions">
+    <button id="addPhotosBtn" class="ab-btn" type="button" title="Add photos from your camera roll or files">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 16 L9 11 L13 14.5 L16 12 L21 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16.5" cy="8.8" r="1.6" fill="currentColor"/></svg>
+      <span>Photos</span>
+    </button>
+    <button id="captureBtn" class="no-print" type="button">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/>
+        <rect x="22" y="8" width="20" height="10" rx="3" fill="#fff"/>
+        <circle cx="32" cy="35" r="12" fill="#F25C05"/>
+        <circle cx="32" cy="35" r="6.5" fill="#fff"/>
+        <circle cx="49" cy="24" r="3" fill="#F25C05"/>
+      </svg>
+      <span>
+        <span class="cap-t">Capture station</span>
+        <span class="cap-s">opens camera · stamps live GPS + compass</span>
+      </span>
+    </button>
+    <button id="pdfBtn" class="ab-btn ab-send" type="button" disabled title="Build the report as a PDF file on this device, ready to send by email, Teams or text">Send PDF</button>
+    <button id="printBtn" class="ab-btn ab-wide" type="button" disabled>Print / Save as PDF</button>
+    <button id="moreBtn" class="ab-btn" type="button" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Project, map, report and export options">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Menu</span>
+    </button>
+  </nav>
 
-  <div class="toolbar no-print">
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Project</button>
-      <div class="menu">
+  <!-- everything else lives in one menu: a bottom sheet on phones, a side panel on wider screens -->
+  <div id="drawerScrim" class="no-print" hidden></div>
+  <div id="drawer" class="no-print" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="dr-grab" aria-hidden="true"></div>
+    <div class="dr-head">
+      <div class="dr-ttl" id="drawerTitle">Menu</div>
+      <button id="drawerClose" type="button" aria-label="Close menu">✕</button>
+    </div>
+    <div class="dr-quick">
+      <button id="proPrevBtn" class="btn" type="button" disabled hidden title="See the full Pro report — cover page, clean figures, photo sheets — stamped as a preview">Preview Pro PDF</button>
+    </div>
+    <div class="dr-tabs" role="tablist">
+      <button class="dr-tab" type="button" role="tab" data-tab="project" aria-selected="true">Project</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="map" aria-selected="false">Map</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="report" aria-selected="false">Report</button>
+      <button class="dr-tab" type="button" role="tab" data-tab="export" aria-selected="false">Export</button>
+    </div>
+    <div class="dr-body">
+      <div class="menu" data-group="project" role="tabpanel">
         <button id="projBtn" class="btn" type="button">Projects…</button>
         <button id="projNewBtn" class="btn" type="button">New project</button>
         <button id="jobBtn" class="btn" type="button">Job details…</button>
@@ -863,13 +1040,9 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="openBtn" class="btn" type="button">Open project file</button>
         <button id="mergeBtn" class="btn" type="button" title="Add a teammate's project file into this one">Merge project file</button>
         <button id="shareBtn" class="btn" type="button" title="Send the project file by email / chat">Share project…</button>
-        <button id="clearBtn" class="btn" type="button" disabled title="Empties the open project only">Clear this project</button>
-        <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
+        <button id="clearBtn" class="btn danger" type="button" disabled title="Empties the open project only">Clear this project</button>
       </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Map</button>
-      <div class="menu">
+      <div class="menu" data-group="map" role="tabpanel" hidden>
         <button id="planBtn" class="btn" type="button">Site plan…</button>
         <button id="planRemove" class="btn" type="button" style="display:none">Remove plan</button>
         <button id="planScaleBtn" class="btn" type="button" style="display:none">Set plan scale</button>
@@ -879,29 +1052,25 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <button id="grpBtn" class="btn" type="button">Grouping: 5 m</button>
         <button id="rayBtn" class="btn" type="button">Facing rays: on</button>
       </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Export</button>
-      <div class="menu">
-        <button id="zipBtn" class="btn" type="button" disabled>Renamed photos (.zip)</button>
-        <button id="csvBtn" class="btn" type="button">CSV</button>
-        <button id="geoBtn" class="btn" type="button">GeoJSON</button>
-        <button id="kmlBtn" class="btn" type="button">KML</button>
-        <button id="kmzBtn" class="btn" type="button" title="Google Earth file with the photos inside — send it to the client">KMZ + photos</button>
-        <button id="shpBtn" class="btn" type="button">Shapefile</button>
-        <button id="docxBtn" class="btn" type="button">Word document</button>
-      </div>
-    </div>
-    <div class="menu-wrap">
-      <button class="btn menu-btn" type="button">Report</button>
-      <div class="menu right">
+      <div class="menu" data-group="report" role="tabpanel" hidden>
         <button id="reportBtn" class="btn" type="button">Report setup…</button>
         <button id="sheetsBtn" class="btn" type="button">Photo sheets: off</button>
         <button id="logoBtn" class="btn" type="button">Logo / branding</button>
       </div>
+      <div class="menu" data-group="export" role="tabpanel" hidden>
+        <button id="zipBtn" class="btn" type="button" disabled>Renamed photos (.zip)</button>
+        <button id="docxBtn" class="btn" type="button">Word document</button>
+        <button id="kmzBtn" class="btn" type="button" title="Google Earth file with the photos inside — send it to the client">KMZ + photos</button>
+        <button id="kmlBtn" class="btn" type="button">KML</button>
+        <button id="csvBtn" class="btn" type="button">CSV</button>
+        <button id="geoBtn" class="btn" type="button">GeoJSON</button>
+        <button id="shpBtn" class="btn" type="button">Shapefile</button>
+      </div>
     </div>
-    <span class="spacer"></span>
-    <button id="proBtn" class="btn" type="button">Get Pro / enter key</button>
+    <div class="dr-foot">
+      <button id="proBtn" class="btn" type="button">Get Pro / enter key</button>
+      <button id="bugBtn" class="btn" type="button" title="Something weird? Tell us — takes 30 seconds">Report a bug</button>
+    </div>
     <input type="file" id="openInput" accept=".groundplot,.sightline,.zip" hidden>
     <input type="file" id="mergeInput" accept=".groundplot,.sightline,.zip" hidden>
     <input type="file" id="planInput" accept="image/*,.pdf" hidden>
@@ -922,6 +1091,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
         <div id="wmark">Made with GROUNDPLOT — free</div>
         <div id="planScale"><span id="planScaleLbl">10 m</span><div class="bar" id="planScaleBar"></div></div>
         <div id="measInfo"></div>
+        <div id="mapTools" class="no-print">
         <button id="locBtn" class="no-print" type="button" title="Show my live location" aria-label="Show my live location">
           <svg viewBox="0 0 24 24" width="24" height="24">
             <circle cx="12" cy="12" r="6.5" fill="none" stroke="#26323B" stroke-width="2.2"/>
@@ -935,6 +1105,13 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
             <circle cx="18" cy="4" r="2.2" stroke="#26323B" stroke-width="2"/>
           </svg>
         </button>
+        <button id="measBtn" class="mt-btn" type="button" title="Measure a distance or area" aria-label="Measure a distance or area">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><rect x="2.5" y="8" width="19" height="8" rx="1.2" stroke="#26323B" stroke-width="2" transform="rotate(-35 12 12)"/><path d="M8.2 9.6 L9.6 11.6 M11 7.6 L12.4 9.6 M13.8 5.6 L15.2 7.6" stroke="#26323B" stroke-width="1.8" stroke-linecap="round" transform="rotate(0)"/></svg>
+        </button>
+        <button id="figOpenBtn" class="mt-btn" type="button" title="Draw a site diagram" aria-label="Draw a site diagram">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M4 20 L5 15.5 L15.5 5 L19 8.5 L8.5 19 Z" stroke="#26323B" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 7 L17 10.5" stroke="#26323B" stroke-width="2"/><path d="M4 20 L8.5 19" stroke="#F25C05" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        </div>
         <div id="placeBanner" role="status">
           <span id="placeMsg">Tap the map to place Station 1</span>
           <button type="button" id="placeCancel">Cancel</button>
@@ -1054,7 +1231,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.7.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.8.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1438,8 +1615,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.7.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v57'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.8.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v58'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -2389,7 +2566,7 @@ function locToggle(){
 const meas={on:false, pts:[], layer:null, closed:false};
 function measReset(){
   meas.on=false; meas.pts=[]; meas.closed=false; meas.layer=null;
-  const b=$('measBtn'); if(b){b.classList.remove('primary');b.textContent='Measure';}
+  const b=$('measBtn'); if(b){b.classList.remove('on');b.title='Measure a distance or area';}
   const i=$('measInfo'); if(i)i.style.display='none';
   const m=$('map'); if(m)m.classList.remove('measuring');
 }
@@ -2399,10 +2576,10 @@ function measToggle(){
   disarmPlace();
   meas.on=true; meas.pts=[]; meas.closed=false;
   meas.layer=L.layerGroup().addTo(map);
-  $('measBtn').classList.add('primary');
-  $('measBtn').textContent='Finish measuring';
+  $('measBtn').classList.add('on');
+  $('measBtn').title='Finish measuring';
   $('map').classList.add('measuring');
-  measInfo('Tap the map to measure. Tap your first point again to close an area.');
+  measInfo('Tap the map to measure. Tap your first point again to close an area. Tap the ruler to finish.');
 }
 function measInfo(t){ const el=$('measInfo'); el.textContent=t; el.style.display='block'; }
 function measUnits(){ /* [factor to metres, label] */
@@ -2582,7 +2759,7 @@ document.addEventListener('keydown',e=>{
   }
   if(typeof closeCapture==='function')closeCapture();
   if(typeof closeLightbox==='function')closeLightbox();
-  document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
+  closeDrawer();
   const pm=document.getElementById('proModal'); if(pm)pm.hidden=true;
   const om=document.getElementById('offModal'); if(om)om.hidden=true;
   const pj=document.getElementById('projModal'); if(pj)pj.hidden=true;
@@ -3006,7 +3183,24 @@ function setAllInReport(v){
   });
   updateReportCount(); scheduleAutosave();
 }
+function openDrawer(){
+  const d=$('drawer'); if(!d)return;
+  d.hidden=false; $('drawerScrim').hidden=false; $('moreBtn').setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>{ d.classList.add('in'); $('drawerScrim').classList.add('in'); });
+}
+function closeDrawer(){
+  const d=$('drawer'); if(!d||d.hidden)return;
+  d.classList.remove('in'); $('drawerScrim').classList.remove('in'); $('moreBtn').setAttribute('aria-expanded','false');
+  d.hidden=true; $('drawerScrim').hidden=true;
+}
+function updateHdrProj(){
+  const el=$('hdrProjName'); if(!el)return;
+  const v=($('tbProject')&&$('tbProject').value||'').trim();
+  el.textContent=v||'Untitled project';
+}
 function updateSummary(){
+  document.body.classList.toggle('has-photos',photos.length>0);
+  updateHdrProj();
   const n=photos.length, left=targetsLeft().length;
   const tl=left?left+' last-visit station'+(left===1?'':'s')+' to shoot':'';
   if(!n){ $('summary').textContent=tl||'no photos loaded'; return; }
@@ -3015,6 +3209,7 @@ function updateSummary(){
   $('summary').textContent=loc+'/'+n+' located · '+brg+' with bearing'+(tl?' · '+tl:'');
 }
 function updateCaption(){
+  updateHdrProj();
   const proj=$('tbProject').value.trim();
   const fig=$('tbFigure').value.trim()||'1';
   const n=photos.length;
@@ -7250,33 +7445,28 @@ function buildPhotoSheets(){
 (function init(){
   initMap();
 
-  /* dropdown menus */
-  document.querySelectorAll('.menu-wrap > .menu-btn').forEach(b=>{
-    b.addEventListener('click',e=>{
-      e.stopPropagation();
-      const w=b.parentElement, was=w.classList.contains('open');
-      document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
-      if(!was){
-        w.classList.add('open');
-        /* clamp to viewport: try left-aligned, flip right if it overflows */
-        const m=w.querySelector('.menu');
-        m.classList.remove('right'); m.style.left=''; m.style.right='';
-        const r=m.getBoundingClientRect();
-        if(r.width>0){
-          if(r.right>window.innerWidth-8)m.classList.add('right');
-          const r2=m.getBoundingClientRect();
-          if(r2.left<8){ m.classList.remove('right'); m.style.left='8px'; m.style.position='fixed'; m.style.top=(w.getBoundingClientRect().bottom+4)+'px'; }
-        }
-      }
-    });
-  });
-  document.addEventListener('click',e=>{
-    if(!(e.target.closest&&e.target.closest('.menu-wrap')))
-      document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
-  });
-  document.querySelectorAll('.menu .btn').forEach(i=>i.addEventListener('click',()=>{
-    document.querySelectorAll('.menu-wrap.open').forEach(x=>x.classList.remove('open'));
-  }));
+  /* the menu: one sheet with Project / Map / Report / Export tabs */
+  const drawer=$('drawer'), scrim=$('drawerScrim');
+  const showTab=t=>{
+    document.querySelectorAll('.dr-tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===t)));
+    document.querySelectorAll('#drawer .menu').forEach(m=>{ m.hidden=m.dataset.group!==t; });
+    try{localStorage.setItem('gp_menuTab',t);}catch(e){}
+  };
+  document.querySelectorAll('.dr-tab').forEach(x=>x.addEventListener('click',()=>showTab(x.dataset.tab)));
+  try{ const t=localStorage.getItem('gp_menuTab'); if(t&&document.querySelector('.dr-tab[data-tab="'+t+'"]'))showTab(t); }catch(e){}
+  $('moreBtn').addEventListener('click',()=>{ if(drawer.hidden)openDrawer(); else closeDrawer(); });
+  $('drawerClose').addEventListener('click',closeDrawer);
+  scrim.addEventListener('click',closeDrawer);
+  /* any action in the menu closes it, so the dialog it opens (or the map) is in view */
+  drawer.querySelectorAll('.menu .btn,.dr-quick .btn,.dr-foot .btn').forEach(i=>i.addEventListener('click',closeDrawer));
+  /* swipe the sheet down to close it */
+  let dy0=null;
+  drawer.addEventListener('touchstart',e=>{ dy0=(e.target.closest('.dr-grab,.dr-head'))?e.touches[0].clientY:null; },{passive:true});
+  drawer.addEventListener('touchend',e=>{ if(dy0!=null&&e.changedTouches[0].clientY-dy0>50)closeDrawer(); dy0=null; },{passive:true});
+  $('hdrProj').addEventListener('click',()=>$('projBtn').click());
+  $('tbProject').addEventListener('input',updateHdrProj);
+  $('addPhotosBtn').addEventListener('click',()=>$('fileInput').click());
+  $('legendBar').addEventListener('click',()=>$('legendBar').classList.toggle('open'));
 
   const dz=$('dropzone'), fi=$('fileInput');
   dz.addEventListener('click',()=>fi.click());
@@ -7285,6 +7475,17 @@ function buildPhotoSheets(){
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
   dz.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files)ingestFiles(e.dataTransfer.files); });
+  /* with the drop strip hidden, photos can be dropped anywhere on the page */
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  let dragN=0;
+  document.addEventListener('dragenter',e=>{ if(hasFiles(e)){dragN++;document.body.classList.add('drag-any');} });
+  document.addEventListener('dragleave',()=>{ if(--dragN<=0){dragN=0;document.body.classList.remove('drag-any');} });
+  document.addEventListener('dragover',e=>{ if(hasFiles(e)&&!e.defaultPrevented)e.preventDefault(); });
+  document.addEventListener('drop',e=>{
+    dragN=0; document.body.classList.remove('drag-any');
+    if(e.defaultPrevented||!hasFiles(e))return;
+    e.preventDefault(); ingestFiles(e.dataTransfer.files);
+  });
 
   /* project save / open */
   $('saveBtn').addEventListener('click',saveProject);
@@ -7690,10 +7891,10 @@ function buildPhotoSheets(){
   /* some browsers (Samsung Internet, iOS) never fire beforeinstallprompt —
      offer the button anyway and explain the manual route */
   if(!isStandalone&&/^https?:$/.test(location.protocol))
-    $('installBtn').style.display='inline-block';
+    $('installBtn').style.display='inline-flex';
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault(); deferredPrompt=e;
-    $('installBtn').style.display='inline-block';
+    $('installBtn').style.display='inline-flex';
   });
   window.addEventListener('appinstalled',()=>{
     deferredPrompt=null; $('installBtn').style.display='none';
