@@ -1,5 +1,5 @@
 /* GroundPlot service worker.
-   Caches the app shell + CDN libraries so the app reopens instantly / offline
+   Caches the app shell + bundled libraries so the app reopens instantly / offline
    (map TILES stay network-only — a cache of tiles would balloon fast).
    NOTE: service workers require HTTPS (or localhost); from file:// this never registers. */
 
@@ -14,12 +14,15 @@ const SHELL = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  // CDN libraries — cached individually below so one failure doesn't abort install
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.min.js',
-  'https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', // Send PDF builder
+  // libraries ship with the app (app/vendor/) so a first launch never depends on a CDN
+  './vendor/leaflet.min.css',
+  './vendor/leaflet.min.js',
+  './vendor/images/layers.png',
+  './vendor/images/layers-2x.png',
+  './vendor/jszip.min.js',
+  './vendor/exifr.full.umd.min.js',
+  './vendor/html2canvas-pro.min.js', // Send PDF builder
+  // pdf.js (site plans from PDF) and qrcode load on first use and are cached then
   'https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap'
 ];
 

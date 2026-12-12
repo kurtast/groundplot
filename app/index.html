@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+<link rel="stylesheet" href="vendor/leaflet.min.css"
       onerror="cdnFail('Leaflet CSS')">
 
 <style>
@@ -1663,9 +1663,9 @@ body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+<script src="vendor/leaflet.min.js"
         onerror="cdnFail('Leaflet (map library)')"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+<script src="vendor/jszip.min.js"
         onerror="cdnFail('JSZip (zip export — will fall back to one-by-one downloads)')"></script>
 
 <script>
@@ -1696,13 +1696,14 @@ function notice(msg, isErr){
   if(!isErr)t=setTimeout(dismiss,7000); /* errors stay until dismissed */
   return d;
 }
-function cdnFail(name){ notice('Could not load '+name+' from its CDN. Check your connection and reload.', true); }
+function cdnFail(name){ notice('Could not load '+name+'. Reload the app; if it keeps happening, reinstall it while you have signal.', true); }
 /* flush any failures captured by the early <head> stub */
 (window.__cdnFails||[]).forEach(n=>cdnFail(n)); window.__cdnFails=[];
 
-/* exifr: load with CDN fallback chain (cdnjs → unpkg → jsdelivr) */
+/* exifr: shipped with the app; CDN chain only as a fallback (cdnjs → unpkg → jsdelivr) */
 const exifrReady=(function(){
   const urls=[
+    'vendor/exifr.full.umd.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.min.js',
     'https://unpkg.com/exifr@7.1.3/dist/full.umd.js',
     'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js'
@@ -1711,7 +1712,7 @@ const exifrReady=(function(){
     let i=0;
     (function next(){
       if(i>=urls.length){
-        notice('EXIF library failed to load from all CDNs — photos will be added without location data.', true);
+        notice('The photo-reading library failed to load — photos will be added without location data. Reload the app.', true);
         return resolve(false);
       }
       const s=document.createElement('script');
@@ -6220,8 +6221,8 @@ function loadScriptOnce(src){return new Promise((res,rej)=>{
 async function loadPdfJs(){
   if(window.pdfjsLib)return true;
   try{
-    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    await loadScriptOnce('vendor/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
     return true;
   }catch(_){return false;}
 }
@@ -6393,7 +6394,7 @@ function showTransfer(){
   if(window.QRCode){ draw(); return; }
   /* lazy-load the QR library only when someone actually transfers */
   const s=document.createElement('script');
-  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.src='vendor/qrcode.min.js';
   s.onload=draw;
   s.onerror=()=>{ /* no QR — the link text above still works */ };
   document.head.appendChild(s);
@@ -7203,7 +7204,7 @@ function cleanupPrintFigures(){
    worker, so after the first online use this works offline too.
    Text in this PDF is an image (not selectable); Print / Save as PDF still gives
    a text PDF on a computer. */
-const H2C_URL='https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js';
+const H2C_URL='vendor/html2canvas-pro.min.js';
 const H2C_SRI='sha384-6qZO6lryREJ+dPJtvG/S58G/8Jm3fc7nfePtV+qTf0t/8rQ5w2BoZQKibkUPIDki'; /* pinned: the CDN must serve exactly this file */
 const PX_PER_MM=96/25.4;
 const PDF_PAGE_MM={'letter-p':[215.9,279.4],'letter-l':[279.4,215.9],'tabloid-l':[431.8,279.4],'a3-l':[420,297]};
