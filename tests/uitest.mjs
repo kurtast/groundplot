@@ -79,5 +79,25 @@ assert(!$('measBtn').classList.contains('on'),'tap again to finish');
 /* screen-only layout never reaches paper or the PDF */
 assert(/@media screen and \(max-width:760px\)\{\s*main\{padding:8px 8px 0\}/.test(css),'phone layout is screen-only');
 assert(/#map\{height:62vh;height:62svh/.test(css),'phone map fills most of the screen');
+/* title block folds on phone screens only, and prints in full */
+assert(/#sheet:not\(\.tb-open\) #titleblock \.cell:nth-child\(n\+3\),#sheet:not\(\.tb-open\) #tbJob\{display:none\}/.test(css),'title block folds on phones');
+assert($('tbToggle').classList.contains('no-print'),'fold toggle never prints');
+$('tbToggle').click();
+assert($('sheet').classList.contains('tb-open')&&$('tbToggle').getAttribute('aria-expanded')==='true','toggle opens the title block');
+$('tbToggle').click();
+assert(!$('sheet').classList.contains('tb-open'),'and folds it again');
+
+/* photo log cards on phones */
+assert(/#log thead\{display:none\}/.test(css)&&/#log tr\{\s*display:grid/.test(css),'photo log becomes cards on phones');
+
+/* station card jumps to its log row */
+const pp=window._groundplot.photos[0];
+let scrolled=false; const row=document.querySelector('#logBody tr[data-pid="'+pp.id+'"]');
+row.scrollIntoView=()=>{scrolled=true;};
+pp.marker.fire('click'); await new Promise(r=>setTimeout(r,80));
+const inLog=[...document.querySelectorAll('.leaflet-popup .sp-btns button')].find(b=>b.textContent==='In log');
+assert(!!inLog,'station card has an In log button');
+inLog.click();
+assert(scrolled&&row.classList.contains('row-flash'),'In log scrolls to the row and flashes it');
 console.log(fails?fails+' FAILURES':'UI LAYOUT TESTS PASS');
 window.close(); server.close(); process.exit(fails?1:0);

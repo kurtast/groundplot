@@ -856,6 +856,59 @@ body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
   .dr-head{padding-top:16px}
 }
 
+/* station row flash after "In log" */
+#log tr.row-flash td{animation:rowflash 1.8s ease}
+@keyframes rowflash{0%,40%{background:#FDE3CF}100%{background:transparent}}
+#tbToggle{display:none}
+
+@media screen and (max-width:760px){
+  /* title block: brand + project on screen, the rest one tap away (always prints in full) */
+  #tbToggle{
+    display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+    border:1px solid var(--ink);border-top:none;background:var(--paper-2);color:var(--ink-soft);
+    font-family:var(--mono);font-size:12px;padding:10px 12px;min-height:44px;cursor:pointer;text-align:left;
+  }
+  #tbToggle::after{content:"▾";font-size:12px}
+  #sheet.tb-open #tbToggle::after{content:"▴"}
+  #sheet:not(.tb-open) #titleblock .cell:nth-child(n+3),#sheet:not(.tb-open) #tbJob{display:none}
+  #sheet:not(.tb-open) #titleblock .cell{border-bottom:none}
+
+  /* photo log: one card per station instead of an 860px-wide table */
+  #logSection{margin-top:16px}
+  #logFilter{flex:1 1 100%;max-width:none}
+  .log-scroll{overflow:visible;border:none;background:none}
+  table#log{min-width:0;display:block}
+  #log thead{display:none}
+  #log tbody{display:flex;flex-direction:column;gap:8px}
+  #log tr{
+    display:grid;grid-template-columns:40px 96px minmax(0,1fr);column-gap:10px;row-gap:4px;
+    background:var(--white);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:6px;padding:10px;
+  }
+  #log tr.no-rep{border-left-color:var(--ink-faint)}
+  #log td{display:block;border:none;padding:0;min-width:0}
+  #log td:nth-child(1){grid-column:1;grid-row:1/span 5;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #log td:nth-child(2){grid-column:2;grid-row:1/span 3}
+  #log td:nth-child(2) .thumb,#log td:nth-child(2) .noprev{width:96px;height:72px}
+  #log td:nth-child(3){grid-column:3;grid-row:1}
+  #log td:nth-child(n+4){grid-column:3;font-size:12px}
+  #log td:nth-child(5)::before{content:"Facing ";font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+  #log td:nth-child(n+8){grid-column:2/-1}
+  #log td:nth-child(n+8) .desc-in{width:100%}
+  #log .desc-wrap .desc-in{width:100%;min-width:0}
+  #log .fname{max-width:96px}
+  .ord-btns{flex-direction:column;gap:4px}
+  .ord-btns button{min-width:34px;min-height:30px;font-size:12px}
+
+  /* sunlight: heavier outlines and larger labels where the thumb lands */
+  .leaflet-touch .leaflet-bar{border:2px solid var(--ink)}
+  .leaflet-touch .leaflet-bar a{width:38px;height:38px;line-height:38px;font-size:22px;color:var(--ink)}
+  #mapTools #locBtn,#mapTools #pathBtn,.mt-btn{border:2px solid var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+  .ab-btn{font-size:12px;color:#fff}
+  .ab-btn:disabled{opacity:.5}
+  #pdfBtn{color:#FF9A52}
+  #summary{color:#C9D2D6}
+}
+
 /* ---------- print ---------- */
 @media print{
   body{padding-bottom:12mm}
@@ -1187,6 +1240,8 @@ body.drag-any #sheet{outline:3px dashed var(--orange);outline-offset:4px}
         <div class="cell"><span class="lbl">Consultant</span>
           <input id="tbCons" type="text" placeholder="—" autocomplete="off"></div>
       </div>
+
+      <button id="tbToggle" class="no-print" type="button" aria-expanded="false">Figure no. · drawn by · date · client</button>
 
       <p id="caption"><b>Figure 1.</b> Photo location plan. No stations loaded yet.</p>
     </div>
@@ -2426,7 +2481,10 @@ function stationCardEl(p){
   const rb=document.createElement('button'); rb.type='button'; rb.textContent='Retake';
   rb.title='Reopen the camera with this photo ghosted so you can repeat the shot';
   rb.addEventListener('click',()=>retakePhoto(p));
-  bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb);
+  const lb=document.createElement('button'); lb.type='button'; lb.textContent='In log';
+  lb.title='Jump to this station in the photo log';
+  lb.addEventListener('click',()=>{ if(map)map.closePopup(); jumpToLogRow(p); });
+  bar.appendChild(vb); bar.appendChild(mb); bar.appendChild(rb); bar.appendChild(lb);
   pod.appendChild(bar);
   if(!isPlanMode()&&p.lat!=null&&p.lng!=null){
     const g=document.createElement('a'); g.className='gmap-link'; g.target='_blank'; g.rel='noopener noreferrer';
@@ -3070,6 +3128,14 @@ function buildRow(p){
 
   paintCoordCell(p,tdC,tr);
   return tr;
+}
+/* scroll the log to a station's row and flash it, so its notes are easy to find */
+function jumpToLogRow(p){
+  const tr=document.querySelector('#logBody tr[data-pid="'+p.id+'"]'); if(!tr)return;
+  const f=$('logFilter'); if(f&&f.value&&tr.style.display==='none'){ f.value=''; f.dispatchEvent(new Event('input')); }
+  tr.scrollIntoView({behavior:'smooth',block:'center'});
+  tr.classList.remove('row-flash'); void tr.offsetWidth; tr.classList.add('row-flash');
+  setTimeout(()=>tr.classList.remove('row-flash'),1800);
 }
 function noPrev(txt){
   const d=document.createElement('div'); d.className='noprev'; d.textContent=txt; return d;
@@ -7467,6 +7533,11 @@ function buildPhotoSheets(){
   $('tbProject').addEventListener('input',updateHdrProj);
   $('addPhotosBtn').addEventListener('click',()=>$('fileInput').click());
   $('legendBar').addEventListener('click',()=>$('legendBar').classList.toggle('open'));
+  $('tbToggle').addEventListener('click',()=>{
+    const open=!$('sheet').classList.contains('tb-open');
+    $('sheet').classList.toggle('tb-open',open);
+    $('tbToggle').setAttribute('aria-expanded',String(open));
+  });
 
   const dz=$('dropzone'), fi=$('fileInput');
   dz.addEventListener('click',()=>fi.click());
