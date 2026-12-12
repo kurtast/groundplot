@@ -2401,7 +2401,7 @@ function addMarker(p){
       const pop=L.popup({maxWidth:250}).setLatLng(p.marker.getLatLng())
         .setContent(el).openOn(map);
       /* description edited in the card → refresh the log when it closes */
-      pop.on('remove',()=>{ if(el._dirty)renumberAndRender(); });
+      pop.on('remove',()=>{ if(phraseFor&&el.contains(phraseFor))hidePhrases(); if(el._dirty)renumberAndRender(); });
     }
   };
   p.marker.on('click',()=>openPop());
@@ -2674,6 +2674,7 @@ function openStnSheet(p){
 }
 function closeStnSheet(){
   const sh=$('stnSheet'); if(!sh||sh.hidden)return;
+  hidePhrases();
   sh.classList.remove('in'); sh.hidden=true;
   const el=sh._el; sh._el=null; $('stnSheetBody').replaceChildren();
   if(el&&el._dirty&&sh._p)syncRowDesc(sh._p); /* description edited in the sheet → show it in the log */
@@ -2770,15 +2771,21 @@ function pathToggle(){
 }
 /* ---- field niceties: haptic tick + keep the screen on while capturing or following the dot ---- */
 function buzz(pattern){ try{ if(navigator.vibrate)navigator.vibrate(pattern); }catch(_){ } }
-let wakeLock=null;
+let wakeLock=null, wakeLockPending=false;
+const wakeWanted=()=>!!(camStream||locWatch!=null)&&document.visibilityState==='visible';
 async function updateWakeLock(){
-  const want=!!(camStream||locWatch!=null)&&document.visibilityState==='visible';
+  const want=wakeWanted();
+  if(!want&&wakeLock){ const w=wakeLock; wakeLock=null; try{ await w.release(); }catch(_){ } return; }
+  if(!want||wakeLock||wakeLockPending||!navigator.wakeLock)return;
+  wakeLockPending=true;
   try{
-    if(want&&!wakeLock&&navigator.wakeLock){
-      wakeLock=await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release',()=>{ wakeLock=null; });
-    }else if(!want&&wakeLock){ const w=wakeLock; wakeLock=null; await w.release(); }
-  }catch(_){ wakeLock=null; } /* battery saver or an unsupported browser: carry on */
+    const w=await navigator.wakeLock.request('screen');
+    /* the camera or dot may have stopped while we waited: don't keep the screen on for nothing */
+    if(!wakeWanted()||wakeLock){ try{ await w.release(); }catch(_){ } }
+    else{ wakeLock=w; w.addEventListener('release',()=>{ if(wakeLock===w)wakeLock=null; }); }
+  }catch(_){ /* battery saver or an unsupported browser: carry on */ }
+  finally{ wakeLockPending=false; }
+  if(!wakeWanted()&&wakeLock)updateWakeLock(); /* a stop arrived mid-request */
 }
 document.addEventListener('visibilitychange',updateWakeLock);
 function locReset(){
@@ -3141,6 +3148,7 @@ function applyLogFilter(){
 function buildTable(){
   if(voice.rec){try{voice.rec.stop();}catch(_){}} /* row inputs are about to be replaced */
   const tb=$('logBody');
+  hidePhrases(); /* the chip bar may sit inside a row that's about to go */
   tb.innerHTML='';
   $('emptyLog').style.display=photos.length?'none':'block';
   syncCustomHead();
@@ -3193,7 +3201,11 @@ function phraseList(cur){
 }
 let phraseFor=null;
 function showPhrases(inp){
-  const bar=$('phraseBar'); if(!bar)return;
+  let bar=$('phraseBar');
+  if(!bar){ /* recreate if a torn-down container took it */
+    bar=document.createElement('div'); bar.id='phraseBar'; bar.className='no-print'; bar.hidden=true;
+    bar.setAttribute('role','listbox'); bar.setAttribute('aria-label','Quick phrases');
+  }
   const list=phraseList(inp.value);
   if(!list.length){ hidePhrases(); return; }
   phraseFor=inp;
@@ -3208,7 +3220,12 @@ function showPhrases(inp){
   host.insertAdjacentElement('afterend',bar);
   bar.hidden=false;
 }
-function hidePhrases(){ const bar=$('phraseBar'); if(bar){ bar.hidden=true; } phraseFor=null; }
+function hidePhrases(){
+  const bar=$('phraseBar'); phraseFor=null; if(!bar)return;
+  bar.hidden=true;
+  /* park it back in the log so a popup, sheet or rebuilt row can't take it with them */
+  const home=$('logHint'); if(home&&bar.previousElementSibling!==home)home.insertAdjacentElement('afterend',bar);
+}
 function applyPhrase(t){
   const inp=phraseFor; if(!inp)return;
   const v=inp.value.trim(), parts=v.split(/([,;]\s*)/), last=(parts[parts.length-1]||'').toLowerCase();
@@ -3537,7 +3554,8 @@ function closeDrawer(){
 }
 function updateHdrProj(){
   const el=$('hdrProjName'); if(!el)return;
-  const v=($('tbProject')&&$('tbProject').value||'').trim();
+  let cn=''; try{ cn=curName||''; }catch(_){ } /* curName is declared further down the script */
+  const v=($('tbProject')&&$('tbProject').value||'').trim()||cn;
   el.textContent=v||'Untitled project';
 }
 function updateSummary(){
@@ -4108,7 +4126,7 @@ function offerUndo(msg,undoFn,commitFn){
   const bar=$('undoBar'); if(!bar){ if(commitFn)commitFn(); return; }
   $('undoMsg').textContent=msg;
   bar.hidden=false; requestAnimationFrame(()=>bar.classList.add('in'));
-  undoState={undoFn,commitFn,timer:setTimeout(finishUndo,7000)};
+  undoState={undoFn,commitFn,proj:curProj,timer:setTimeout(finishUndo,7000)};
 }
 function hideUndo(){ const bar=$('undoBar'); if(bar){ bar.classList.remove('in'); bar.hidden=true; } }
 function finishUndo(){
@@ -4119,6 +4137,7 @@ function finishUndo(){
 function runUndo(){
   if(!undoState)return;
   const u=undoState; undoState=null; clearTimeout(u.timer); hideUndo();
+  if(u.proj!==curProj){ if(u.commitFn)u.commitFn(); return; } /* belt and braces: project changed */
   u.undoFn(); buzz(15);
 }
 
@@ -4316,7 +4335,7 @@ async function openProjectFile(file){
         return e?await e.async('blob'):null;
       });
     if(autoT){clearTimeout(autoT);autoT=null;}
-    curProj=newProjId(); curName=file.name.replace(/\.[^.]+$/,''); curLoaded=true; autoFilesDirty=true;
+    curProj=newProjId(); curName=file.name.replace(/\.[^.]+$/,''); curLoaded=true; autoFilesDirty=true; updateHdrProj();
     await autosaveNow();
     notice('Project file opened as “'+projDisplayName()+'” — '+photos.length+' photo(s). It’s now in your project list.');
   }catch(err){
@@ -4325,6 +4344,7 @@ async function openProjectFile(file){
   }
 }
 async function loadProjectData(data,getPhotoBlob,getPlanBlob){
+  finishUndo(); /* an Undo offered in the old project must never land in this one */
   photos.forEach(p=>URL.revokeObjectURL(p.url));
   photos=[]; disarmPlace();
   const m=data.meta||{};
@@ -4529,7 +4549,7 @@ async function loadProjectById(id){
     async i=>(files[i]&&files[i].blob)||null,
     async n=>(plan&&plan.blob)||null);
   if(autoT){clearTimeout(autoT);autoT=null;}
-  curProj=id; curName=(ent&&ent.name)||''; curLoaded=true; autoFilesDirty=false;
+  curProj=id; curName=(ent&&ent.name)||''; curLoaded=true; autoFilesDirty=false; updateHdrProj();
   await idbSet('curProj',id);
   return true;
 }
@@ -7906,9 +7926,12 @@ function buildPhotoSheets(){
     if(s0.dx<-110){ const d=s0.tr.querySelector('.del-btn'); if(d)d.click(); }
     else{ s0.tr.style.transform=''; s0.tr.classList.remove('swipe-del'); }
   },{passive:true});
+  $('logBody').addEventListener('touchcancel',()=>{
+    if(!sw)return; sw.tr.style.transform=''; sw.tr.classList.remove('swipe-del'); sw=null;
+  },{passive:true});
   $('stnSheetX').addEventListener('click',closeStnSheet);
   /* a button in the sheet (Move, Retake, Photo, In log, Maps) hands off: close after it runs */
-  $('stnSheetBody').addEventListener('click',e=>{ if(e.target.closest('button,a'))setTimeout(closeStnSheet,0); });
+  $('stnSheetBody').addEventListener('click',e=>{ if(e.target.closest('.sp-btns button,a.gmap-link,img.zoom'))setTimeout(closeStnSheet,0); });
   let sy0=null;
   $('stnSheet').addEventListener('touchstart',e=>{ sy0=e.target.closest('.dr-grab,.stn-pop .t,.stn-pop img')?e.touches[0].clientY:null; },{passive:true});
   $('stnSheet').addEventListener('touchend',e=>{ if(sy0!=null&&e.changedTouches[0].clientY-sy0>50)closeStnSheet(); sy0=null; },{passive:true});
@@ -8305,7 +8328,7 @@ function buildPhotoSheets(){
   if('launchQueue' in window&&window.launchQueue.setConsumer){
     window.launchQueue.setConsumer(async params=>{
       const h=params&&params.files&&params.files[0]; if(!h)return;
-      try{ await openProjectFile(await h.getFile()); }catch(err){ notice('Could not open that project file ('+(err&&err.message||err)+').',true); }
+      try{ await projReady; await openProjectFile(await h.getFile()); }catch(err){ notice('Could not open that project file ('+(err&&err.message||err)+').',true); }
     });
   }
   $('camClose').addEventListener('click',closeCapture);

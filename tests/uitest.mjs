@@ -174,5 +174,33 @@ $('lbPrev').click();
 assert($('lbStn').textContent==='1'&&G.photos[1].desc==='gate','notes typed in the photo view are kept');
 document.getElementById('lbDone').click();
 assert(document.querySelector('#logBody tr[data-pid="'+G.photos[1].id+'"] td:nth-child(3) .desc-in').value==='gate','and show in the log');
+/* bug-scan regressions */
+// phrase bar survives its host being torn down (table rebuild)
+const d0=document.querySelector('#logBody td:nth-child(3) .desc-in');
+d0.focus(); d0.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true}));
+window.renumberAndRender ? window.renumberAndRender() : document.getElementById('sortBtn').click();
+const d1=document.querySelector('#logBody td:nth-child(3) .desc-in');
+d1.value=''; d1.focus(); d1.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true}));
+assert(!!$('phraseBar')&&!$('phraseBar').hidden,'phrase chips still work after the log is rebuilt');
+// tapping a chip in the station sheet keeps the sheet open
+window._groundplot.map.closePopup();
+G.photos[0].marker.fire('click'); await new Promise(r=>setTimeout(r,60));
+const sd=$('stnSheet').querySelector('.sc-desc'); sd.value=''; sd.focus(); sd.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true}));
+const chip=document.querySelector('#stnSheet #phraseBar .phrase');
+assert(!!chip,'chips show in the station sheet');
+chip.dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true,cancelable:true}));
+chip.dispatchEvent(new window.MouseEvent('click',{bubbles:true,detail:1}));
+await new Promise(r=>setTimeout(r,20));
+assert(!$('stnSheet').hidden,'tapping a chip does not close the sheet');
+$('stnSheetX').click();
+assert(!!$('phraseBar'),'phrase bar is not lost when the sheet closes');
+// an Undo offered in one project can't land in another
+const before=G.photos.length;
+document.querySelector('#logBody tr .del-btn').click();
+assert(!$('undoBar').hidden,'undo offered');
+await window.loadProjectData({meta:{project:'Other site'}},async()=>null,async()=>null);
+assert($('undoBar').hidden,'switching projects ends the pending Undo');
+$('undoBtn').click();
+assert(G.photos.length===0,'and nothing from the old project lands in the new one');
 console.log(fails?fails+' FAILURES':'UI LAYOUT TESTS PASS');
 window.close(); server.close(); process.exit(fails?1:0);
