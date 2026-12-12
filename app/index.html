@@ -1054,7 +1054,7 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 </div>
 
 <footer>
-  GROUNDPLOT v<span id="appVer">1.6.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
+  GROUNDPLOT v<span id="appVer">1.7.0</span> · all EXIF parsing is client-side; photos are never uploaded. Map tiles require a network
   connection. Screenshots &amp; photos sent through messaging apps usually have EXIF stripped and will
   appear as “no GPS” — use <span style="color:var(--orange)">Place pin</span> to position them by hand.
   HEIC photos are read for location but can’t be previewed by the browser.
@@ -1250,6 +1250,18 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
       <div class="fld">Free up space after the PC confirms</div>
       <div id="movePending"></div>
     </div>
+    <div id="moveFolderWrap" hidden>
+      <div class="fld">Keep on this PC</div>
+      <div id="moveFolderInfo" class="mv-meta"></div>
+      <div class="pro-row"><button id="moveFolderSave" class="btn" type="button" disabled>Save selected to folder</button>
+        <button id="moveFolderOpen" class="btn" type="button" hidden>Open from folder…</button>
+        <button id="moveFolderPick" class="pin-btn" type="button">Pick folder…</button></div>
+    </div>
+    <div id="moveKeepWrap" hidden>
+      <div class="fld">Keep on this PC</div>
+      <div id="moveKeepInfo" class="mv-meta"></div>
+      <div class="pro-row"><button id="moveKeepBtn" class="btn" type="button" hidden>Protect storage</button></div>
+    </div>
     <div class="fld">Receive</div>
     <div class="pro-row"><button id="moveImport" class="btn" type="button">Import a bundle…</button>
       <input id="moveInput" type="file" accept=".zip,.groundplot,application/zip" hidden></div>
@@ -1426,8 +1438,8 @@ button.cam-chip:active{background:rgba(242,92,5,.5)}
 
 <script>
 'use strict';
-const APP_VERSION='1.6.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
-const GP_BUILD='groundplot-v56'; /* bumped in lockstep with sw.js each release */
+const APP_VERSION='1.7.0'; /* release version: keep in lockstep with package.json (tests/versiontest.mjs) */
+const GP_BUILD='groundplot-v57'; /* bumped in lockstep with sw.js each release */
 
 /* ================= notices / CDN failure handling ================= */
 function notice(msg, isErr){
@@ -4549,6 +4561,57 @@ async function sendBundle(){
   finally{ moveBusy=false; b.disabled=false; b.textContent='Send selected…'; renderMove(); }
 }
 /* ---- receiving side ---- */
+/* verify one project's files against its checksum list and write it into this browser's storage.
+   get(path) returns the file's Blob; base is the project's folder inside the bundle ('' for a PC folder). */
+async function importEntry(p,get,base,have,res){
+  const okId=typeof p.id==='string'&&/^p[\w]{1,40}$/.test(p.id);
+  const local=okId?have.get(p.id):null;
+  let asCopy=false;
+  if(local&&!local.archived){   /* never overwrite live work */
+    const pjSha=((p.files||[]).find(f=>f.path===base+'project.json')||{}).sha256;
+    const lm=await idbGet('pm:'+p.id), lf=(await idbGet('pf:'+p.id))||[];
+    if(lm&&lf.length===(p.photos||0)&&await sha256hex(enc(bundleMetaJSON(lm,await idbGet('pp:'+p.id))))===pjSha){
+      res.skipped.push(p.name||p.id); return; }   /* exactly this version is already here */
+    asCopy=true;   /* a different version is here: keep both */
+  }
+  try{
+    const st=$('moveImportState'); if(st)st.textContent='Checking “'+(p.name||'project')+'”…';
+    const files=new Map();
+    for(const f of (p.files||[])){
+      if(typeof f.path!=='string'||!f.path.startsWith(base)||f.path.includes('..'))throw new Error('bad file name');
+      const blob=await get(f.path); if(!blob)throw new Error('missing '+f.path);
+      const u=await u8of(blob);
+      if(u.length!==f.size||await sha256hex(u)!==f.sha256)throw new Error('checksum failed for '+f.path);
+      files.set(f.path.slice(base.length),blob);
+    }
+    const pj=files.get('project.json'); if(!pj)throw new Error('no project.json');
+    const data=JSON.parse(await textOf(pj));
+    const byNo=new Map(), planFile=[...files.keys()].find(k=>k.startsWith('plan/'));
+    for(const [k,v] of files){ const m=k.match(/^photos\/(\d+)_/); if(m)byNo.set(+m[1],v); }
+    const kept=[], pf=[];
+    (data.photos||[]).forEach((d,i)=>{
+      const b=byNo.get(i); if(!b)return;
+      kept.push(d); pf.push({name:String(d.name||'photo.jpg'),blob:new Blob([b],{type:/\.png$/i.test(d.name)?'image/png':'image/jpeg'})});
+    });
+    if(kept.length!==(p.photos||0))throw new Error('photo count does not match');
+    data.photos=kept; delete data.archived;
+    let plan=null;
+    if(data.plan&&data.plan.name){
+      const b=planFile&&files.get(planFile);
+      if(b)plan={name:data.plan.name,w:data.plan.w,h:data.plan.h,mPerUnit:data.plan.mPerUnit||null,blob:new Blob([b],{type:b.type||'image/png'})}; else data.plan=null;
+    }
+    const id=okId&&!asCopy?p.id:newProjId();
+    if(id===curProj){ if(autoT){clearTimeout(autoT);autoT=null;} curLoaded=false; }
+    await projWriteChecked(id,data,pf,plan);
+    const j=jobFromMeta(data,{name:p.name});
+    await projIndexPut({id,name:(String(p.name||j.name||'Untitled site')+(asCopy?' (received '+fmtWhen(Date.now())+')':'')).slice(0,200),client:j.client,loc:j.loc,date:j.date,
+      status:PROJ_STATUS[p.status]?p.status:'active',savedAt:isFinite(p.savedAt)?Number(p.savedAt):Date.now(),
+      count:pf.length,bytes:filesBytes(pf,plan),sketch:sketchPts(data),thumb:await listThumb(data,pf),archived:null});
+    if(id===curProj)await loadProjectById(id);
+    res.ok++; res.photos+=pf.length; res.ids.push(id); if(asCopy)res.copies.push(p.name||p.id);
+  }catch(err){ res.bad.push((p.name||p.id)+': '+((err&&err.message)||'error')); }
+}
+const newImportRes=()=>({ok:0,photos:0,skipped:[],copies:[],bad:[],ids:[]});
 async function importBundle(file){
   let z;
   try{ z=await zipIndex(file); }catch(err){ z=null; }
@@ -4559,56 +4622,10 @@ async function importBundle(file){
   let man; try{ man=JSON.parse(await textOf(await z.get('groundplot-bundle.json'))); }catch(_){ man=null; }
   if(!man||man.format!==BUNDLE_FORMAT||!Array.isArray(man.projects)){notice('That bundle’s list of projects can’t be read.',true);return;}
   if((man.minReaderVersion||1)>BUNDLE_VERSION){notice('That bundle was made by a newer GroundPlot. Update this app (close and reopen it), then import again.',true);return;}
-  const idx=await projIndex(), have=new Map(idx.map(x=>[x.id,x]));
-  const res={ok:0,photos:0,skipped:[],copies:[],bad:[]};
-  const st=$('moveImportState');
-  for(const p of man.projects){
-    const okId=typeof p.id==='string'&&/^p[\w]{1,40}$/.test(p.id);
-    const local=okId?have.get(p.id):null;
-    let asCopy=false;
-    if(local&&!local.archived){   /* never overwrite live work */
-      const pjSha=((p.files||[]).find(f=>/\/project\.json$/.test(f.path))||{}).sha256;
-      const lm=await idbGet('pm:'+p.id), lf=(await idbGet('pf:'+p.id))||[];
-      if(lm&&lf.length===(p.photos||0)&&await sha256hex(enc(bundleMetaJSON(lm,await idbGet('pp:'+p.id))))===pjSha){
-        res.skipped.push(p.name||p.id); continue; }   /* exactly this version is already here */
-      asCopy=true;   /* a different version is here: keep both */
-    }
-    try{
-      if(st)st.textContent='Checking “'+(p.name||'project')+'”…';
-      const files=new Map();
-      for(const f of (p.files||[])){
-        const blob=await z.get(f.path); if(!blob)throw new Error('missing '+f.path);
-        const u=await u8of(blob);
-        if(u.length!==f.size||await sha256hex(u)!==f.sha256)throw new Error('checksum failed for '+f.path);
-        files.set(f.path,blob);
-      }
-      const base='projects/'+p.id+'/';
-      const pj=files.get(base+'project.json'); if(!pj)throw new Error('no project.json');
-      const data=JSON.parse(await textOf(pj));
-      const kept=[], pf=[];
-      (data.photos||[]).forEach((d,i)=>{
-        const b=files.get(base+'photos/'+i+'_'+zipSafe(d.name)); if(!b)return;
-        kept.push(d); pf.push({name:String(d.name||'photo.jpg'),blob:new Blob([b],{type:/\.png$/i.test(d.name)?'image/png':'image/jpeg'})});
-      });
-      if(kept.length!==(p.photos||0))throw new Error('photo count does not match');
-      data.photos=kept; delete data.archived;
-      let plan=null;
-      if(data.plan&&data.plan.name){
-        const b=files.get(base+'plan/'+zipSafe(data.plan.name));
-        if(b)plan={name:data.plan.name,w:data.plan.w,h:data.plan.h,mPerUnit:data.plan.mPerUnit||null,blob:b}; else data.plan=null;
-      }
-      const id=okId&&!asCopy?p.id:newProjId();
-      if(id===curProj){ if(autoT){clearTimeout(autoT);autoT=null;} curLoaded=false; }
-      await projWriteChecked(id,data,pf,plan);
-      const j=jobFromMeta(data,{name:p.name});
-      await projIndexPut({id,name:(String(p.name||j.name||'Untitled site')+(asCopy?' (received '+fmtWhen(Date.now())+')':'')).slice(0,200),client:j.client,loc:j.loc,date:j.date,
-        status:PROJ_STATUS[p.status]?p.status:'active',savedAt:isFinite(p.savedAt)?Number(p.savedAt):Date.now(),
-        count:pf.length,bytes:filesBytes(pf,plan),sketch:sketchPts(data),thumb:await listThumb(data,pf),archived:null});
-      if(id===curProj)await loadProjectById(id);
-      res.ok++; res.photos+=pf.length; if(asCopy)res.copies.push(p.name||p.id);
-    }catch(err){ res.bad.push((p.name||p.id)+': '+((err&&err.message)||'error')); }
-  }
-  if(st)st.textContent='';
+  const have=new Map((await projIndex()).map(x=>[x.id,x]));
+  const res=newImportRes();
+  for(const p of man.projects)await importEntry(p,path=>z.get(path),'projects/'+p.id+'/',have,res);
+  $('moveImportState').textContent='';
   askPersist();
   const allOk=!res.bad.length&&res.ok+res.skipped.length===man.projects.length;
   const code=allOk?await bundleCode(man):null;
@@ -4618,7 +4635,7 @@ async function importBundle(file){
   renderMove();
   return {res,code};
 }
-function showImportResult(res,code){
+function showImportResult(res,code,fromFolder){
   const box=$('moveResult'); box.hidden=false; box.className='move-result'+(res.bad.length?' bad':'');
   box.innerHTML='';
   const h=document.createElement('b');
@@ -4635,10 +4652,16 @@ function showImportResult(res,code){
     const s=document.createElement('div');
     s.textContent='Every photo checked. Type this code on the phone that sent the bundle to free up space there.';
     box.appendChild(s);
-  }else{
+  }else if(!fromFolder){
     const s=document.createElement('div');
     s.textContent='No code: something didn’t check out, so keep everything on the phone and send the bundle again.';
     box.appendChild(s);
+  }
+  if(!fromFolder&&res.ids.length&&canFolder()){
+    const b=document.createElement('button'); b.type='button'; b.className='btn'; b.id='moveResultSave';
+    b.textContent='Save '+(res.ids.length===1?'it':'them')+' to a folder on this PC…';
+    b.addEventListener('click',()=>saveToFolder(res.ids.slice()));
+    const r=document.createElement('div'); r.className='pro-row'; r.appendChild(b); box.appendChild(r);
   }
 }
 /* ---- sending side: free up space, only after the code ---- */
@@ -4709,10 +4732,11 @@ async function renderMove(){
     const t=document.createElement('span'); t.className='mv-name'; t.textContent=e.name||'Untitled site';
     const m=document.createElement('span'); m.className='mv-meta';
     m.textContent=(e.count||0)+' photo'+(e.count===1?'':'s')+' · '+fmtBytes(e.bytes||0);
+    if(e.inFolder&&!e.archived)m.textContent+=(e.savedAt&&e.savedAt>e.inFolder?' · folder copy is older':' · in folder');
     if(e.archived){ const bd=document.createElement('span'); bd.className='badge-pc'; bd.textContent='On PC'; m.prepend(bd); }
     lab.appendChild(ck); lab.appendChild(t); lab.appendChild(m); el.appendChild(lab);
   });
-  updateMoveSum();
+  updateMoveSum(); renderFolder();
   try{ let t='GroundPlot is using '+fmtBytes(idx.reduce((n,e)=>n+(e.bytes||0),0))+' for photos';
     if(navigator.storage&&navigator.storage.estimate){ const q=await navigator.storage.estimate();
       if(q&&q.usage!=null)t='GroundPlot is using '+fmtBytes(q.usage)+(q.quota?' of '+fmtBytes(q.quota):'')+' on this device'; }
@@ -4775,6 +4799,7 @@ function updateMoveSum(){
     $('moveSum').textContent=sel.length?sel.length+' project'+(sel.length===1?'':'s')+' · '+n+' photo'+(n===1?'':'s')+' · '+fmtBytes(by)
       :'Tick the projects to send.';
     $('moveGo').disabled=!sel.length||moveBusy;
+    $('moveFolderSave').disabled=!sel.length||folderBusy;
   });
 }
 async function idbKeys(prefix){
@@ -4783,6 +4808,143 @@ async function idbKeys(prefix){
       rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>rej(rq.error);});
     db.close(); return ks.filter(k=>typeof k==='string'&&k.startsWith(prefix)).sort();
   }catch(_){ return []; }
+}
+
+/* ---- keep projects as real files in a folder on the PC (Chrome / Edge: File System Access API) ----
+   <folder>/<job name> [<id>]/groundplot-project.json   checksum list, written last
+                               project.json, photos/<i>_<name>, plan/<name>
+   Every file is read back and checked after it is written. Nothing leaves the PC. */
+const FOLDER_FORMAT='groundplot-folder', FOLDER_VERSION=1, FOLDER_MAN='groundplot-project.json';
+const canFolder=()=>typeof window.showDirectoryPicker==='function';
+const fsSafe=n=>String(n||'file').replace(/[<>:"\/\\|?*\x00-\x1f]+/g,'_').replace(/\.\.+/g,'.').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80)||'file';
+let folderBusy=false;
+async function folderHandle(ask){
+  let h=null; try{ h=await idbGet('pcFolder'); }catch(_){}
+  if(!h)return null;
+  try{
+    if(h.queryPermission){
+      let st=await h.queryPermission({mode:'readwrite'});
+      if(st!=='granted'&&ask&&h.requestPermission)st=await h.requestPermission({mode:'readwrite'});
+      if(st!=='granted')return ask?null:h;
+    }
+  }catch(_){ return null; }
+  return h;
+}
+async function pickFolder(){
+  try{
+    const h=await window.showDirectoryPicker({id:'groundplot',mode:'readwrite'});
+    await idbPut('pcFolder',h); renderFolder(); return h;
+  }catch(err){
+    if(!(err&&err.name==='AbortError'))notice('Could not use that folder ('+((err&&err.message)||'error')+'). Pick another one, e.g. Documents › GroundPlot.',true);
+    return null;
+  }
+}
+async function dirPath(root,parts,create){ let d=root; for(const s of parts)d=await d.getDirectoryHandle(s,{create:!!create}); return d; }
+async function writeChecked(dir,rel,blob){
+  const parts=rel.split('/'), d=await dirPath(dir,parts.slice(0,-1),true);
+  const fh=await d.getFileHandle(parts[parts.length-1],{create:true});
+  const w=await fh.createWritable(); await w.write(blob); await w.close();
+  const u=await u8of(blob), sha=await sha256hex(u);
+  const back=await u8of(await fh.getFile());
+  if(back.length!==u.length||await sha256hex(back)!==sha)throw new Error('could not check '+rel+' after saving');
+  return {path:rel,size:u.length,sha256:sha};
+}
+async function folderDirs(root){
+  const out=new Map();
+  for await (const [n,h] of root.entries()){
+    if(h.kind!=='directory')continue;
+    const m=n.match(/\[(p\w{1,40})\]$/); if(m)out.set(m[1],n);
+  }
+  return out;
+}
+/* save these projects into the PC folder; returns {ok,photos,bad} */
+async function saveToFolder(ids){
+  if(folderBusy||!ids||!ids.length)return null;
+  let root=await folderHandle(true); if(!root)root=await pickFolder(); if(!root)return null;
+  folderBusy=true;
+  const st=$('moveImportState'), out={ok:0,photos:0,bad:[]};
+  try{
+    if(curProj&&curLoaded&&ids.includes(curProj)){ autoFilesDirty=true; scheduleAutosave(); }
+    await flushAutosave();
+    const idx=await projIndex(), dirs=await folderDirs(root);
+    for(const id of ids){
+      const e=idx.find(x=>x.id===id); if(!e)continue;
+      const nm=e.name||'Untitled site';
+      if(e.archived){ out.bad.push(nm+': only small pictures are on this device'); continue; }
+      try{
+        const m=await idbGet('pm:'+id); if(!m)throw new Error('nothing saved');
+        const f=(await idbGet('pf:'+id))||[], plan=(await idbGet('pp:'+id))||null;
+        const dir=await root.getDirectoryHandle(dirs.get(id)||(fsSafe(nm)+' ['+id+']'),{create:true});
+        /* the checksum list goes first out and last in, so a half-finished save never looks complete */
+        for(const x of [FOLDER_MAN,'photos','plan']){ try{ await dir.removeEntry(x,{recursive:true}); }catch(_){} }
+        const list=[];
+        list.push(await writeChecked(dir,'project.json',new Blob([bundleMetaJSON(m,plan)],{type:'application/json'})));
+        for(let i=0;i<f.length;i++){
+          if(st)st.textContent='Saving “'+nm+'” to '+root.name+': '+(i+1)+' / '+f.length+' photos…';
+          if(f[i]&&f[i].blob)list.push(await writeChecked(dir,'photos/'+i+'_'+fsSafe(f[i].name),f[i].blob));
+        }
+        if(plan&&plan.blob)list.push(await writeChecked(dir,'plan/'+fsSafe(plan.name||'plan.png'),plan.blob));
+        const man={format:FOLDER_FORMAT,formatVersion:FOLDER_VERSION,minReaderVersion:1,appVersion:APP_VERSION,saved:new Date().toISOString(),
+          project:{id,name:nm,client:e.client||'',loc:e.loc||'',date:e.date||'',status:e.status||'active',savedAt:e.savedAt||null,photos:f.length,files:list}};
+        await writeChecked(dir,FOLDER_MAN,new Blob([JSON.stringify(man,null,1)],{type:'application/json'}));
+        await projIndexPut({id,inFolder:Date.now()});
+        out.ok++; out.photos+=f.length;
+      }catch(err){ out.bad.push(nm+': '+((err&&err.message)||'error')); }
+    }
+  }finally{ folderBusy=false; if(st)st.textContent=''; }
+  lsSet('gp_lastBackup',String(Date.now()));
+  notice(out.ok+' project'+(out.ok===1?'':'s')+', '+out.photos+' photo'+(out.photos===1?'':'s')+' saved to “'+root.name+'” and checked'
+    +(out.bad.length?'. Not saved: '+out.bad.join('; '):'')+'.',!!out.bad.length);
+  renderMove();
+  return out;
+}
+/* bring projects back from the PC folder into this browser (e.g. to send one to the phone) */
+async function openFromFolder(){
+  if(folderBusy)return null;
+  let root=await folderHandle(true); if(!root)root=await pickFolder(); if(!root)return null;
+  folderBusy=true;
+  const res=newImportRes(); let found=0, newer=0;
+  try{
+    const have=new Map((await projIndex()).map(x=>[x.id,x]));
+    for await (const [n,dir] of root.entries()){
+      if(dir.kind!=='directory')continue;
+      let man=null;
+      try{ man=JSON.parse(await textOf(await (await dir.getFileHandle(FOLDER_MAN)).getFile())); }catch(_){ continue; }
+      if(!man||man.format!==FOLDER_FORMAT||!man.project)continue;
+      if((man.minReaderVersion||1)>FOLDER_VERSION){ newer++; continue; }
+      found++;
+      await importEntry(man.project,async rel=>{ const parts=rel.split('/');
+        try{ const d=await dirPath(dir,parts.slice(0,-1),false); return await (await d.getFileHandle(parts[parts.length-1])).getFile(); }catch(_){ return null; } },
+        '',have,res);
+    }
+  }finally{ folderBusy=false; $('moveImportState').textContent=''; }
+  if(!found){ notice(newer?'Those projects were saved by a newer GroundPlot. Update this app (close and reopen it), then try again.'
+    :'No saved GroundPlot projects in “'+root.name+'”.',true); return res; }
+  askPersist();
+  showImportResult(res,null,true);
+  renderMove();
+  return res;
+}
+async function renderFolder(){
+  const wrap=$('moveFolderWrap'), keep=$('moveKeepWrap'); if(!wrap)return;
+  wrap.hidden=!canFolder(); keep.hidden=canFolder();
+  if(canFolder()){
+    const h=await folderHandle(false);
+    $('moveFolderInfo').textContent=h?'Folder: '+h.name+'. Each job is saved as its own folder with its photos, notes and a checksum list.'
+      :'Pick a folder once (for example Documents › GroundPlot). Each job is saved as its own folder with its photos, notes and a checksum list, so it lives as real files on this PC.';
+    $('moveFolderPick').textContent=h?'Change folder…':'Pick folder…';
+    $('moveFolderOpen').hidden=!h;
+  }else{
+    let kept=null; try{ if(navigator.storage&&navigator.storage.persisted)kept=await navigator.storage.persisted(); }catch(_){}
+    $('moveKeepInfo').textContent=kept?'✓ Protected: this browser won’t clear GroundPlot’s projects to free up space. Send a bundle to yourself now and then as a backup.'
+      :'This browser keeps projects in its own storage. Protect it so the browser doesn’t clear it when space runs low.';
+    $('moveKeepBtn').hidden=kept!==false||!(navigator.storage&&navigator.storage.persist);
+  }
+}
+async function protectStorage(){
+  let ok=false; try{ ok=await navigator.storage.persist(); }catch(_){}
+  notice(ok?'Storage protected.':'This browser didn’t allow it. Keep a bundle of your projects somewhere safe as a backup.',!ok);
+  renderFolder();
 }
 
 async function openProjectsModal(){
@@ -7204,6 +7366,10 @@ function buildPhotoSheets(){
   $('moveImport').addEventListener('click',()=>$('moveInput').click());
   $('moveInput').addEventListener('change',()=>{ const f=$('moveInput').files[0]; if(f)importBundle(f); $('moveInput').value=''; });
   $('moveClose').addEventListener('click',closeMove);
+  $('moveFolderSave').addEventListener('click',()=>saveToFolder([...document.querySelectorAll('#moveList input[type=checkbox]:checked')].map(c=>c.value)));
+  $('moveFolderOpen').addEventListener('click',openFromFolder);
+  $('moveFolderPick').addEventListener('click',pickFolder);
+  $('moveKeepBtn').addEventListener('click',protectStorage);
   $('projSort').addEventListener('change',()=>{ lsSet('gp_projSort',$('projSort').value); renderProjList(); });
   $('jobBtn').addEventListener('click',()=>openJobForm('edit'));
   $('jobGo').addEventListener('click',submitJobForm);
