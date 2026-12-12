@@ -1,0 +1,319 @@
+{
+  "about": "FloraPlot species catalog. The server loads this into its database on first start (scripts/manage.py init) and after 'manage.py catalog-import'. species_latin never changes once used; change common names, descriptions and notes instead.",
+  "regulation": {
+    "name": "Alberta Weed Control Regulation, AR 19/2010",
+    "consolidated_to": "AR 19/2026",
+    "list_effective": "2026-01-28",
+    "checked_on": "2026-12-11",
+    "checked_how": "Statuses for the species below were read from the office consolidation PDF (abinvasives.ca, current as of Jan 28, 2026) with an automated reader. Have a person confirm them against the official schedule before the first client report.",
+    "confirmed_by_person": false
+  },
+  "species": [
+    {
+      "latin": "Hieracium lachenalii",
+      "common": "Common Hawkweed",
+      "status": "Prohibited Noxious",
+      "category": "regulated",
+      "description": "a close-up field photo of Hieracium hawkweed yellow dandelion-like flower heads on hairy stems with basal leaves in disturbed grass",
+      "notes": "Prohibited Noxious; check stem hairs and milky sap vs dandelion",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Impatiens glandulifera",
+      "common": "Himalayan Balsam",
+      "status": "Prohibited Noxious",
+      "category": "regulated",
+      "description": "a field photo of Impatiens glandulifera Himalayan balsam tall hollow reddish stem with pink-purple helmet-shaped flowers and serrated leaves",
+      "notes": "Prohibited Noxious; watch riparian edges, ditches, and moist borrow areas",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Carduus nutans",
+      "common": "Nodding Thistle",
+      "status": "Prohibited Noxious",
+      "category": "regulated",
+      "description": "a field photo of Carduus nutans nodding thistle large drooping purple spiny flower head with spiny winged stem",
+      "notes": "Prohibited Noxious; large solitary nodding purple heads vs smaller clustered Canada thistle",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Lythrum salicaria",
+      "common": "Purple Loosestrife",
+      "status": "Prohibited Noxious",
+      "category": "regulated",
+      "description": "a field photo of Lythrum salicaria purple loosestrife tall spike of magenta-purple flowers with lance-shaped opposite leaves near wetland",
+      "notes": "Prohibited Noxious; square woody stem, wetland/dugout invader",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Gypsophila paniculata",
+      "common": "Baby's Breath",
+      "status": "Noxious",
+      "category": "regulated",
+      "origin": "introduced",
+      "description": "a field photo of Gypsophila paniculata baby's breath bushy rounded plant with a cloud of tiny white flowers on many fine branching stems",
+      "notes": "Tumbleweed-like round bush of tiny white flowers; deep taproot."
+    },
+    {
+      "latin": "Cirsium arvense",
+      "common": "Canada Thistle",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Cirsium arvense Canada thistle clustered small purple flower heads and spiny wavy-margined leaves",
+      "notes": "Noxious; deep creeping root patches along cutlines, berms, and leases",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Tanacetum vulgare",
+      "common": "Common Tansy",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Tanacetum vulgare common tansy flat-topped cluster of round yellow button flower heads without white petals and fern-like leaves",
+      "notes": "Noxious; yellow button heads with no ray petals, strong aromatic scent",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Linaria dalmatica",
+      "common": "Dalmatian Toadflax",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Linaria dalmatica Dalmatian toadflax yellow snapdragon flowers with broad waxy heart-shaped clasping leaves",
+      "notes": "Noxious; broad waxy blue-green clasping leaves vs narrow leaves of yellow toadflax",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Hesperis matronalis",
+      "common": "Dame's Rocket",
+      "status": "Noxious",
+      "category": "regulated",
+      "origin": "introduced",
+      "description": "a field photo of Hesperis matronalis dame's rocket tall plant with clusters of four-petaled purple pink or white fragrant flowers and toothed lance-shaped leaves",
+      "notes": "Four petals (phlox, a garden look-alike, has five). Escapes from gardens into ditches and shelterbelts."
+    },
+    {
+      "latin": "Centaurea diffusa",
+      "common": "Diffuse Knapweed",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Centaurea diffusa diffuse knapweed bushy branched stem with small white or pale pink flowers and spiny-tipped bracts",
+      "notes": "Noxious; tumbleweed-like branching with sharp terminal bract spines",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Bromus tectorum",
+      "common": "Downy Brome",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Bromus tectorum downy brome drooping purplish-tan grass seed heads with long awns and softly hairy sheaths",
+      "notes": "Noxious; annual grass turning purplish-brown early in summer",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Convolvulus arvensis",
+      "common": "Field Bindweed",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Convolvulus arvensis field bindweed trailing twining vine with arrowhead-shaped leaves and white to pale pink funnel flowers",
+      "notes": "Noxious; twining vine with arrowhead-shaped leaf bases",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Cynoglossum officinale",
+      "common": "Hound's-tongue",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Cynoglossum officinale hound's-tongue rough hairy tongue-shaped leaves and small reddish-purple five-petaled flowers",
+      "notes": "Noxious; velcro-like bur nutlets and rough dog-tongue basal leaves",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Arctium minus",
+      "common": "Lesser Burdock",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Arctium minus burdock large broad heart-shaped rhubarb-like basal leaves and hooked prickly purple bur flower heads",
+      "notes": "Noxious; massive basal leaves in year 1, hooked burs in year 2",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Pilosella caespitosa",
+      "common": "Meadow Hawkweed",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Pilosella caespitosa meadow hawkweed cluster of yellow dandelion-like flowers at top of bristly hairy stem with basal rosette",
+      "notes": "Noxious; multiple yellow heads per stalk vs single head on dandelion",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Pilosella aurantiaca",
+      "common": "Orange Hawkweed",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Pilosella aurantiaca orange hawkweed cluster of bright orange-red dandelion-like flowers on a bristly hairy leafless stalk",
+      "notes": "Noxious; bright orange-red clustered heads, hairy basal rosette",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Leucanthemum vulgare",
+      "common": "Oxeye Daisy",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Leucanthemum vulgare oxeye daisy white petals around yellow center disk with toothed spoon-shaped unlobed leaves",
+      "notes": "Noxious; unlobed toothed leaves distinguish it from scentless chamomile",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Tripleurospermum inodorum",
+      "common": "Scentless Chamomile",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Tripleurospermum inodorum scentless chamomile white daisy flower petals with yellow center disk and fine feathery fern-like leaves",
+      "notes": "Noxious; odorless when crushed, finely divided leaves, prolific seed producer on disturbed pads",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Centaurea stoebe",
+      "common": "Spotted Knapweed",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Centaurea stoebe spotted knapweed pinkish-purple thistle-like flower head with black-tipped bracts below the petals",
+      "notes": "Noxious; distinct dark comb-like spots on flower bracts",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Ranunculus acris",
+      "common": "Tall Buttercup",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Ranunculus acris tall buttercup glossy bright yellow five-petaled flowers on tall branched stems with deeply lobed hairy leaves",
+      "notes": "Noxious; tall upright stems (up to 1 m) with deeply divided palmate leaves",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Silene latifolia",
+      "common": "White Cockle",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Silene latifolia white cockle five notched white flower petals emerging from an inflated veined calyx tube on hairy sticky stems",
+      "notes": "Noxious; inflated bladder-like calyx behind notched white petals",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Arctium tomentosum",
+      "common": "Woolly Burdock",
+      "status": "Noxious",
+      "category": "regulated",
+      "origin": "introduced",
+      "description": "a field photo of Arctium tomentosum woolly burdock large heart-shaped basal leaves and purple bur heads covered in cobweb-like woolly hairs",
+      "notes": "Like lesser burdock but the bur heads are wrapped in white cobwebby hairs."
+    },
+    {
+      "latin": "Linaria vulgaris",
+      "common": "Yellow Toadflax",
+      "status": "Noxious",
+      "category": "regulated",
+      "description": "a field photo of Linaria vulgaris yellow toadflax snapdragon-like yellow and orange flowers on upright stem with narrow linear pale green leaves",
+      "notes": "Noxious; butter-and-eggs snapdragon flowers, narrow grass-like leaves",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Cirsium vulgare",
+      "common": "Bull Thistle",
+      "status": "Not regulated",
+      "category": "watch",
+      "description": "a field photo of Cirsium vulgare bull thistle large single purple spiny flower head with prickly hairy upper leaf surfaces and spiny winged stems",
+      "notes": "Not on the provincial list. Track if a municipality or client asks. Look-alike for Canada and nodding thistle.",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Campanula rapunculoides",
+      "common": "Creeping Bellflower",
+      "status": "Not regulated",
+      "category": "watch",
+      "origin": "introduced",
+      "description": "a field photo of Campanula rapunculoides creeping bellflower one-sided spike of nodding purple-blue bell-shaped flowers and heart-shaped lower leaves",
+      "notes": "Removed from the provincial list effective Jan 28, 2026. Still tracked by some municipalities."
+    },
+    {
+      "latin": "Sonchus arvensis",
+      "common": "Perennial Sow-Thistle",
+      "status": "Not regulated",
+      "category": "watch",
+      "description": "a field photo of Sonchus arvensis perennial sow-thistle bright yellow dandelion-like flowers with sticky glandular hairs on upper stems and prickly clasping leaves",
+      "notes": "Removed from the provincial list effective Jan 28, 2026. Some municipalities and client specs still track it. Look-alike for hawkweeds and dandelion.",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Taraxacum officinale",
+      "common": "Common Dandelion",
+      "status": "Not regulated",
+      "category": "lookalike",
+      "description": "a field photo of Taraxacum officinale common dandelion single yellow flower head on a smooth hollow leafless stem with deeply toothed basal leaves",
+      "notes": "Lookalike for Hawkweeds and Perennial Sow-Thistle; single head per hollow hairless stem",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Achillea millefolium",
+      "common": "Common Yarrow",
+      "status": "Not regulated",
+      "category": "lookalike",
+      "description": "a field photo of Achillea millefolium common yarrow flat-topped cluster of tiny white flowers with finely dissected feathery gray-green leaves",
+      "notes": "Native lookalike for Scentless Chamomile and Common Tansy",
+      "origin": "native"
+    },
+    {
+      "latin": "Matricaria discoidea",
+      "common": "Pineappleweed",
+      "status": "Not regulated",
+      "category": "lookalike",
+      "description": "a field photo of Matricaria discoidea pineappleweed low-growing feathery leaves with conical yellow-green flower heads lacking white petals",
+      "notes": "Lookalike for Scentless Chamomile; no white ray petals and smells like pineapple when crushed",
+      "origin": "introduced"
+    },
+    {
+      "latin": "Chamaenerion angustifolium",
+      "common": "Fireweed",
+      "status": "Not regulated",
+      "category": "native",
+      "description": "a field photo of Chamaenerion angustifolium fireweed tall upright spike of four-petaled magenta-pink flowers with willow-like spiral leaves",
+      "notes": "Native boreal pioneer species common on disturbed pads, cutlines, and burns",
+      "origin": "native"
+    },
+    {
+      "latin": "Rosa acicularis",
+      "common": "Prickly Wild Rose",
+      "status": "Not regulated",
+      "category": "native",
+      "description": "a field photo of Rosa acicularis prickly wild rose five-petaled pink wild rose flower on a bristly thorny woody shrub with compound toothed leaves",
+      "notes": "Alberta provincial flower; key native shrub benchmark on reclaimed sites",
+      "origin": "native"
+    },
+    {
+      "latin": "Amelanchier alnifolia",
+      "common": "Saskatoon",
+      "status": "Not regulated",
+      "category": "native",
+      "description": "a field photo of Amelanchier alnifolia saskatoon woody shrub with oval toothed leaves and clusters of white star-like flowers or dark purple berries",
+      "notes": "Native boreal shrub; important food-forest and reclamation species",
+      "origin": "native"
+    },
+    {
+      "latin": "Salix spp.",
+      "common": "Willow Species",
+      "status": "Not regulated",
+      "category": "native",
+      "description": "a field photo of Salix willow shrub with narrow lance-shaped leaves and woody branches in moist boreal ground",
+      "notes": "Native woody shrub common on moist Peace Country leases and lowlands",
+      "origin": "native"
+    },
+    {
+      "latin": "Trifolium hybridum",
+      "common": "Alsike Clover",
+      "status": "Not regulated",
+      "category": "agronomic",
+      "description": "a field photo of Trifolium hybridum alsike clover round pinkish-white clover flower heads with three-leaflet trifoliate leaves lacking white crescent marks",
+      "notes": "Common agronomic/reclamation legume on seeded leases and right-of-ways",
+      "origin": "introduced"
+    }
+  ]
+}

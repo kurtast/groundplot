@@ -1,0 +1,14 @@
+{
+  "name": "FloraPlot",
+  "short_name": "FloraPlot",
+  "description": "Weed and plant photos for field crews",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#f3f5f1",
+  "theme_color": "#1f3b2d",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

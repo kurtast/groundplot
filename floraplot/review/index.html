@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloraPlot · Senior review</title>
+<link rel="icon" href="/app/icon-192.png">
+<style>
+:root{--bg:#f4f6f3;--panel:#fff;--ink:#1d2a22;--muted:#5d6b62;--line:#d7ded8;--accent:#2f6b45;--warn:#a15c00;--bad:#a3261b;--chip:#e8efe9}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:#1f3b2d;color:#fff}
+header h1{font-size:16px;margin:0;font-weight:650}
+header nav{display:flex;gap:4px;flex-wrap:wrap}
+header nav button{background:transparent;color:#cfe3d6;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit}
+header nav button[aria-selected=true]{background:#2f5a43;color:#fff}
+header .who{margin-left:auto;font-size:12px;color:#cfe3d6}
+main{padding:16px 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+select,input,textarea,button{font:inherit}
+select,input,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+button.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.list{max-height:calc(100vh - 170px);overflow:auto;padding:0;margin:0;list-style:none}
+.list li{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.list li[aria-current=true]{background:#e6f0e9}
+.list .t{font-weight:600}
+.muted{color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:var(--chip)}
+.pill.PN{background:#f9d4cf;color:var(--bad)} .pill.N{background:#fbe5c8;color:var(--warn)}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos img{width:220px;height:165px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#eee}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.bar{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;min-width:90px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.notice{padding:10px 12px;border-radius:8px;background:#fff7e6;border:1px solid #f1d9a8;margin-bottom:12px}
+.err{color:var(--bad)}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9}
+#lightbox img{max-width:95vw;max-height:95vh}
+.hist{font-size:12px;color:var(--muted);margin:0;padding-left:18px}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>FloraPlot · Senior review</h1>
+  <nav id="tabs" role="tablist">
+    <button data-tab="queue" aria-selected="true">Review queue</button>
+    <button data-tab="bulk">Bulk approve</button>
+    <button data-tab="ready">Dataset readiness</button>
+    <button data-tab="board">Crew scores</button>
+    <button data-tab="sites">Sites &amp; PDFs</button>
+    <button data-tab="species">Add species</button>
+  </nav>
+  <div class="who" id="who"></div>
+</header>
+<main>
+  <section id="enrol" class="panel" hidden>
+    <h2>Sign in to the review page</h2>
+    <p>Paste your senior token (from <code>manage.py add-user NAME --role sr</code>). It stays in this browser only.</p>
+    <div class="row"><input id="tokenIn" type="password" size="50" autocomplete="off" placeholder="token"><button class="btn primary" id="tokenGo">Sign in</button></div>
+    <p class="err" id="tokenErr"></p>
+  </section>
+
+  <section id="tab-queue" hidden>
+    <div class="row" style="margin-bottom:10px">
+      <select id="qWhich">
+        <option value="senior">Waiting for senior (needs check first)</option>
+        <option value="needs_check">Needs check only</option>
+        <option value="crew_screened">Crew checked</option>
+        <option value="ai_only">AI only (no crew check)</option>
+        <option value="pending_ai">Waiting for tagger</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="all">Everything</option>
+      </select>
+      <input id="qSite" placeholder="Site ID (optional)" size="18">
+      <button class="btn" id="qReload">Refresh</button>
+      <span class="muted">Keys: <span class="kbd">A</span> approve · <span class="kbd">J</span>/<span class="kbd">K</span> next/previous</span>
+    </div>
+    <div class="split">
+      <div class="panel" style="padding:0"><ul class="list" id="qList"></ul></div>
+      <div class="panel" id="detail"><p class="muted">Pick a record on the left.</p></div>
+    </div>
+  </section>
+
+  <section id="tab-bulk" class="panel" hidden>
+    <h2 style="margin-top:0">Bulk approve clean matches</h2>
+    <p class="muted">These are records where the crew agreed with a High-confidence AI suggestion, nothing was flagged, and the species isn't Prohibited Noxious. Spot-check a few photos, untick anything doubtful, then approve.</p>
+    <div class="row"><input id="bSite" placeholder="Site ID (optional)"><button class="btn" id="bLoad">Load</button><button class="btn primary" id="bGo" disabled>Approve ticked</button><span id="bMsg" class="muted"></span></div>
+    <table><thead><tr><th></th><th>Site</th><th>Species</th><th>Crew</th><th>Photo</th></tr></thead><tbody id="bBody"></tbody></table>
+  </section>
+
+  <section id="tab-ready" class="panel" hidden>
+    <h2 style="margin-top:0">Dataset readiness</h2>
+    <p class="muted" id="rNote"></p>
+    <table><thead><tr><th>Species</th><th>Status</th><th>Verified</th><th>Sites</th><th>Growth stages</th><th>Waiting review</th><th>Progress</th><th>Crew focus</th></tr></thead><tbody id="rBody"></tbody></table>
+  </section>
+
+  <section id="tab-board" class="panel" hidden>
+    <h2 style="margin-top:0">Crew scores</h2>
+    <div class="row"><select id="lDays"><option value="">Season (all time)</option><option value="7">Last 7 days</option><option value="1">Today</option></select></div>
+    <table><thead><tr><th>Crew</th><th>Rank</th><th>Points</th><th>Records</th><th>Senior-approved</th><th>Called it right</th><th>Patches mapped</th><th>Clean sites</th></tr></thead><tbody id="lBody"></tbody></table>
+    <p class="muted">Points come from quality: distinct angles, accurate GPS, mapped patches, correct crew calls and species the dataset still needs. Rejected records score nothing.</p>
+  </section>
+
+  <section id="tab-sites" class="panel" hidden>
+    <h2 style="margin-top:0">Sites &amp; weed PDFs</h2>
+    <table><thead><tr><th>Site</th><th>Records</th><th>Approved</th><th>Last visit</th><th>PDF</th></tr></thead><tbody id="sBody"></tbody></table>
+  </section>
+
+  <section id="tab-species" class="panel" hidden>
+    <h2 style="margin-top:0">Add a species to the catalog</h2>
+    <p class="muted">Use this when crews find a plant that isn't listed. The Latin name can't be changed later, so check it first. Phones and the tagger pick up the new catalog on their next sync.</p>
+    <div class="grid2" style="max-width:760px">
+      <label>Latin name<br><input id="spLatin" placeholder="Polygala paucifolia" style="width:100%"></label>
+      <label>Common name<br><input id="spCommon" placeholder="Fringed Milkwort" style="width:100%"></label>
+      <label>Alberta status<br><select id="spStatus"><option>Not regulated</option><option>Noxious</option><option>Prohibited Noxious</option></select></label>
+      <label>Category<br><select id="spCat"><option>native</option><option>regulated</option><option>watch</option><option>lookalike</option><option>agronomic</option></select></label>
+      <label>Origin<br><select id="spOrigin"><option>native</option><option>introduced</option></select></label>
+      <label>What to look for (helps the AI)<br><input id="spDesc" style="width:100%" placeholder="small pink-purple flowers with a fringed crest, oval leaves"></label>
+    </div>
+    <p><label>Field notes<br><input id="spNotes" style="width:100%;max-width:760px"></label></p>
+    <button class="btn primary" id="spGo">Add species</button> <span id="spMsg"></span>
+  </section>
+</main>
+<div id="lightbox"><img alt=""></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='floraplot_review_token';
+let token=null, catalog=[], queue=[], cur=-1;
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs)){ if(k==='class')e.className=v; else if(k.startsWith('on'))e.addEventListener(k.slice(2),v); else if(v!=null)e.setAttribute(k,v); }
+  for(const k of kids){ if(k==null)continue; e.append(k instanceof Node?k:document.createTextNode(String(k))); } return e;};
+const uuid=()=>crypto.randomUUID();
+const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';
+const PATCH={single:'single plant',lt1:'< 1 m²','1to10':'1–10 m²',gt10:'> 10 m²',unknown:'not given','n/a':'—'};
+
+function readToken(){
+  const m=location.hash.match(/token=([A-Za-z0-9_\-]{20,200})/);
+  if(m){ localStorage.setItem(KEY,m[1]); history.replaceState(null,'',location.pathname); }
+  return localStorage.getItem(KEY);
+}
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+token}});
+  if(r.status===401){ localStorage.removeItem(KEY); showEnrol('That token was not accepted.'); throw new Error('signed out'); }
+  if(!r.ok){ let d=''; try{d=(await r.json()).detail;}catch(_){} throw new Error(d||('HTTP '+r.status)); }
+  return r;
+}
+const getJ=p=>api(p).then(r=>r.json());
+const postJ=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const thumbCache=new Map();
+async function imgUrl(photo,size='thumb'){
+  const k=photo+size; if(thumbCache.has(k))return thumbCache.get(k);
+  const r=await api(`/api/v1/photos/${photo}/image?size=${size}`); const u=URL.createObjectURL(await r.blob());
+  thumbCache.set(k,u); return u;
+}
+function statusPill(s){ return el('span',{class:'pill '+(s==='Prohibited Noxious'?'PN':s==='Noxious'?'N':'')},s||'—'); }
+
+function showEnrol(msg){ $('enrol').hidden=false; document.querySelectorAll('main>section[id^=tab-]').forEach(s=>s.hidden=true); $('tokenErr').textContent=msg||''; }
+$('tokenGo').onclick=async()=>{ token=$('tokenIn').value.trim(); localStorage.setItem(KEY,token); start(); };
+
+async function start(){
+  token=readToken(); if(!token)return showEnrol();
+  let me; try{ me=await getJ('/api/v1/me'); }catch(e){ return; }
+  if(me.role!=='sr'){ localStorage.removeItem(KEY); return showEnrol('That account is not a senior reviewer.'); }
+  $('enrol').hidden=true; $('who').textContent='Signed in as '+me.user;
+  const cat=await getJ('/api/v1/catalog'); catalog=cat.species.sort((a,b)=>a.common.localeCompare(b.common));
+  showTab('queue');
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  document.querySelectorAll('main>section[id^=tab-]').forEach(s=>s.hidden=s.id!=='tab-'+t);
+  ({queue:loadQueue,bulk:()=>{},ready:loadReady,board:loadBoard,sites:loadSites,species:()=>{}})[t]();
+}
+
+/* ---------- queue ---------- */
+$('qReload').onclick=loadQueue; $('qWhich').onchange=loadQueue;
+async function loadQueue(){
+  const which=$('qWhich').value, site=$('qSite').value.trim();
+  const d=await getJ(`/api/v1/review/queue?which=${encodeURIComponent(which)}${site?'&site='+encodeURIComponent(site):''}`);
+  queue=d.observations; const ul=$('qList'); ul.replaceChildren();
+  if(!queue.length){ ul.append(el('li',{},el('span',{class:'muted'},'Nothing here. Nice.'))); $('detail').replaceChildren(el('p',{class:'muted'},'Queue is empty.')); return; }
+  queue.forEach((o,i)=>ul.append(el('li',{onclick:()=>openItem(i)},
+    el('div',{class:'t'},o.species_common||'(waiting for tagger)'),
+    el('div',{class:'muted'},`${o.site_id} · ${o.crew_user} · ${when(o.captured_at||o.created_at)} · `,statusPill(o.alberta_status)),
+    el('div',{class:'muted'},o.review_status.replace(/_/g,' ').toLowerCase()+(o.crew_flag_for_sr?' · flagged by crew':'')))));
+  openItem(Math.min(Math.max(cur,0),queue.length-1));
+}
+async function openItem(i){
+  cur=i; [...$('qList').children].forEach((li,j)=>li.setAttribute('aria-current',j===i));
+  const o=await getJ('/api/v1/observations/'+queue[i].obs_uuid);
+  const box=$('detail'); box.replaceChildren();
+  const photos=el('div',{class:'photos'});
+  for(const p of o.photos){ const im=el('img',{alt:`angle ${p.angle_index}`}); photos.append(im);
+    imgUrl(p.photo_uuid).then(u=>im.src=u).catch(()=>{});
+    im.onclick=async()=>{ $('lightbox').style.display='flex'; $('lightbox').firstChild.src=await imgUrl(p.photo_uuid,'full'); }; }
+  if(!o.photos.length)photos.append(el('p',{class:'muted'},'No photos.'));
+  const ai=el('div',{});
+  if(o.record_type==='CLEAN_SITE') ai.append(el('p',{},'Clean-site record: crew walked the site and found no regulated weeds.'));
+  else if(o.ai_status!=='DONE') ai.append(el('p',{class:'muted'},'Waiting for the tagger on the 4090.'));
+  else { ai.append(el('div',{},el('b',{},'AI: '),`${o.ai_species_common} · ${o.ai_confidence} confidence`));
+    const t=el('ol',{class:'hist'}); o.ai_top3.forEach(c=>t.append(el('li',{},`${c.common} (${c.latin}) · ${Math.round(c.probability*100)}% vs other catalog species`))); ai.append(t); }
+  const crew=o.crew_screened?`${o.crew_species_latin==='UNKNOWN'?'Not listed'+(o.crew_proposed_name?': '+o.crew_proposed_name:''):o.crew_species_latin} by ${o.crew_screened_by}${o.crew_flag_for_sr?' (flagged for senior)':''}`:'not checked by crew';
+  const sel=el('select',{id:'srSpecies'}); sel.append(el('option',{value:''},'Choose species…'));
+  catalog.forEach(s=>sel.append(el('option',{value:s.latin},`${s.common} (${s.latin}) · ${s.status}`)));
+  const pre=(o.sr_species_latin||o.crew_species_latin||o.ai_species_latin||''); if(catalog.some(s=>s.latin===pre))sel.value=pre;
+  const comment=el('input',{id:'srComment',placeholder:'Comment (optional)',size:40});
+  const act=async(decision)=>{ const body={decision,comment:comment.value,op_uuid:uuid()};
+    if(decision==='approve'&&o.record_type!=='CLEAN_SITE'){ if(!sel.value){ alert('Choose the species first (add it on the Add species tab if it is new).'); return; } body.species_latin=sel.value; }
+    try{ await postJ(`/api/v1/observations/${o.obs_uuid}/sr-review`,body); await loadQueue(); }catch(e){ alert(e.message); } };
+  const hist=el('ol',{class:'hist'}); o.history.forEach(h=>hist.append(el('li',{},`${when(h.created_at)} ${h.stage} by ${h.actor}: ${h.old_species_latin||'—'} → ${h.new_species_latin||'—'} [${h.review_status}] ${h.comment||''}`)));
+  box.append(
+    el('div',{class:'row'},el('h2',{style:'margin:0'},o.species_common||'—'),statusPill(o.alberta_status),el('span',{class:'muted'},o.review_status)),
+    el('p',{class:'muted'},`Site ${o.site_id} · ${o.crew_user} · ${when(o.captured_at||o.created_at)} · ${o.easting!=null?`E ${o.easting.toFixed(0)} N ${o.northing.toFixed(0)} ±${Math.round(o.gps_accuracy_m||0)} m`:'no GPS'} ${o.location_note?'· '+o.location_note:''}`),
+    photos,
+    el('div',{class:'grid2',style:'margin-top:10px'},
+      el('div',{},ai,el('p',{},el('b',{},'Crew: '),crew),el('p',{class:'muted'},`Stage ${o.phenology} · patch ${PATCH[o.patch_class]||o.patch_class}${o.patch_area_m2?` · mapped ${o.patch_area_m2} m²`:''}`),o.notes?el('p',{},'Notes: ',o.notes):null),
+      el('div',{},el('p',{},sel),el('p',{},comment),
+        el('div',{class:'row'},el('button',{class:'btn primary',onclick:()=>act('approve')},'Approve'),
+          el('button',{class:'btn',onclick:()=>act('send_back')},'Keep in queue'),
+          el('button',{class:'btn danger',onclick:()=>{ if(confirm('Reject this record? It will be left out of reports and training.'))act('reject'); }},'Reject (unusable)')))),
+    el('h3',{},'History'),hist);
+  if(o.species_latin==='UNKNOWN'){
+    const sim=el('div',{},el('h3',{},'Similar unknown plants'),el('p',{class:'muted'},'Looking…')); box.append(sim);
+    getJ(`/api/v1/observations/${o.obs_uuid}/similar`).then(d=>{ sim.lastChild.remove();
+      if(!d.similar.length)return sim.append(el('p',{class:'muted'},'None yet.'));
+      const t=el('ul',{class:'hist'}); d.similar.forEach(x=>t.append(el('li',{},`${x.site_id} · ${x.crew_proposed_name||'no name'} · ${Math.round(x.similarity*100)}% alike`))); sim.append(t); });
+  }
+}
+document.addEventListener('keydown',e=>{
+  if($('tab-queue').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='j'&&cur<queue.length-1)openItem(cur+1);
+  if(e.key==='k'&&cur>0)openItem(cur-1);
+  if(e.key==='a'){ const b=[...$('detail').querySelectorAll('button')].find(x=>x.textContent==='Approve'); if(b)b.click(); }
+});
+$('lightbox').onclick=()=>$('lightbox').style.display='none';
+
+/* ---------- bulk ---------- */
+$('bLoad').onclick=async()=>{
+  const site=$('bSite').value.trim();
+  const d=await getJ('/api/v1/review/bulk-candidates'+(site?'?site='+encodeURIComponent(site):''));
+  const tb=$('bBody'); tb.replaceChildren();
+  for(const o of d.observations){ const cb=el('input',{type:'checkbox',checked:'',value:o.obs_uuid}); const im=el('img',{width:90,height:68,style:'object-fit:cover;border-radius:4px'});
+    tb.append(el('tr',{},el('td',{},cb),el('td',{},o.site_id),el('td',{},o.species_common,el('div',{class:'muted'},o.species_latin)),el('td',{},o.crew_user),el('td',{},im)));
+    getJ('/api/v1/observations/'+o.obs_uuid).then(x=>x.photos[0]&&imgUrl(x.photos[0].photo_uuid)).then(u=>{if(u)im.src=u;}).catch(()=>{}); }
+  $('bGo').disabled=!d.observations.length; $('bMsg').textContent=`${d.observations.length} candidate(s)`;
+};
+$('bGo').onclick=async()=>{
+  const ids=[...$('bBody').querySelectorAll('input:checked')].map(c=>c.value); if(!ids.length)return;
+  if(!confirm(`Approve ${ids.length} record(s)?`))return;
+  const r=await postJ('/api/v1/review/bulk-approve',{obs_uuids:ids}); $('bMsg').textContent=`Approved ${r.approved.length}, skipped ${r.skipped.length}.`; $('bLoad').click();
+};
+
+/* ---------- readiness / scores / sites ---------- */
+async function loadReady(){
+  const d=await getJ('/api/v1/readiness'); $('rNote').textContent=`Target: ${d.target_per_species} senior-verified records per species, from several sites and growth stages.`;
+  const tb=$('rBody'); tb.replaceChildren();
+  d.species.forEach(s=>tb.append(el('tr',{},el('td',{},s.common,el('div',{class:'muted'},s.latin)),el('td',{},statusPill(s.status)),el('td',{},s.verified),el('td',{},s.sites),el('td',{},s.stages.join(', ')||'—'),el('td',{},s.pending_review),
+    el('td',{},el('div',{class:'bar'},el('span',{style:`width:${s.percent}%`}))),el('td',{},s.priority))));
+}
+$('lDays').onchange=loadBoard;
+async function loadBoard(){
+  const days=$('lDays').value; const d=await getJ('/api/v1/leaderboard'+(days?'?days='+days:''));
+  const tb=$('lBody'); tb.replaceChildren();
+  d.leaderboard.forEach(b=>tb.append(el('tr',{},...[b.user,b.rank,b.points,b.observations,b.approved,b.crew_correct,b.patches,b.clean_sites].map(v=>el('td',{},v)))));
+}
+async function loadSites(){
+  const d=await getJ('/api/v1/sites'); const tb=$('sBody'); tb.replaceChildren();
+  d.sites.forEach(s=>{ const dl=(scope)=>el('button',{class:'btn',onclick:()=>downloadPdf(s.site_id,scope)},scope==='weeds'?'Weeds + clean site':'All plants');
+    tb.append(el('tr',{},el('td',{},s.site_id),el('td',{},s.observations),el('td',{},s.approved),el('td',{},(s.last_visit||'').slice(0,10)),el('td',{},dl('weeds'),' ',dl('all')))); });
+}
+async function downloadPdf(site,scope){
+  try{ const r=await api(`/api/v1/sites/${encodeURIComponent(site)}/report.pdf?scope=${scope}`);
+    const u=URL.createObjectURL(await r.blob()); const a=el('a',{href:u,download:`${site}_weed_log.pdf`}); document.body.append(a); a.click(); a.remove();
+  }catch(e){ alert(e.message); }
+}
+
+/* ---------- add species ---------- */
+$('spGo').onclick=async()=>{
+  const body={latin:$('spLatin').value.trim(),common:$('spCommon').value.trim(),status:$('spStatus').value,category:$('spCat').value,origin:$('spOrigin').value,description:$('spDesc').value.trim(),notes:$('spNotes').value.trim()};
+  try{ const r=await postJ('/api/v1/catalog/species',body); $('spMsg').textContent=`Added ${r.added.common}. Catalog version ${r.catalog_version}.`; $('spMsg').className='';
+    catalog=(await getJ('/api/v1/catalog')).species.sort((a,b)=>a.common.localeCompare(b.common)); }
+  catch(e){ $('spMsg').textContent=e.message; $('spMsg').className='err'; }
+};
+
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+floraplot_data/
+node_modules/
+package-lock.json
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+setup-*.png

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b2d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>FloraPlot</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#17231c;--muted:#5d6b62;--line:#d6ddd7;--accent:#2f6b45;--accent2:#e7f1ea;--warn:#a15c00;--bad:#a3261b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:#1f3b2d;color:#fff}
+header b{font-size:17px}
+header .sp{flex:1}
+#syncBadge{border:0;border-radius:999px;padding:5px 11px;font:600 13px system-ui;background:#3d6e53;color:#fff}
+#syncBadge.warn{background:#b06a12}
+main{padding:14px;max-width:640px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 10px}
+label.small,.muted{color:var(--muted);font-size:13.5px}
+.big{display:block;width:100%;padding:16px;border-radius:14px;border:0;font:650 17px system-ui;margin-bottom:10px;background:var(--accent);color:#fff}
+.big.alt{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font:600 15px system-ui;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:16px system-ui;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font:600 14.5px system-ui;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 4px}
+.meter span{height:12px;border-radius:6px;background:#dfe6e0;transition:background .3s}
+.meter span.on{background:var(--accent)}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);font-size:11.5px;color:var(--muted);text-align:center}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#17231c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+.toast.show{opacity:1}
+.status{font-size:12.5px;padding:2px 8px;border-radius:999px;background:#eef2ee;display:inline-block}
+.status.PN{background:#f9d4cf;color:var(--bad)} .status.N{background:#fbe5c8;color:var(--warn)}
+.confirm img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;background:#eee}
+.choice{display:block;width:100%;text-align:left;margin-top:8px}
+.choice small{display:block;font-weight:400;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 0;border-bottom:1px solid var(--line)}
+.err{color:var(--bad)}
+.banner{background:var(--accent2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.gps{font-size:13px}
+.gps.bad{color:var(--bad)}
+[hidden]{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <b>FloraPlot</b><span class="sp"></span>
+  <span class="gps" id="gpsChip">GPS …</span>
+  <button id="syncBadge" type="button">Synced</button>
+</header>
+<main>
+
+<!-- enrol -->
+<section id="vEnrol" hidden>
+  <div class="card">
+    <h2>Set up this phone</h2>
+    <p>Open the setup link the office sent you on this phone, or paste your code below. You only do this once.</p>
+    <input id="enrolCode" autocomplete="off" placeholder="Setup code">
+    <p><button class="btn primary" id="enrolGo">Set up</button></p>
+    <p class="err" id="enrolErr"></p>
+    <p class="muted">Needs Tailscale switched on, so the phone can reach the office server.</p>
+  </div>
+</section>
+
+<!-- home -->
+<section id="vHome" hidden>
+  <div class="card">
+    <label class="small" for="siteIn">Site / lease ID</label>
+    <input id="siteIn" list="siteList" autocapitalize="characters" autocomplete="off" placeholder="e.g. 25-00143-PAD-A">
+    <datalist id="siteList"></datalist>
+    <p class="muted" id="siteHint"></p>
+  </div>
+  <div class="banner" id="focusBanner" hidden></div>
+  <button class="big" id="goCapture">📷 Photograph a plant</button>
+  <button class="big alt" id="goClean">✔ No regulated weeds here (clean site)</button>
+  <button class="big alt" id="goConfirm">Check AI suggestions <span id="confirmCount"></span></button>
+  <div class="row">
+    <button class="btn" id="goOutbox">Outbox</button>
+    <button class="btn" id="goScores">Scores</button>
+    <button class="btn" id="goGuide">Photo tips</button>
+  </div>
+  <p class="muted" id="whoLine"></p>
+</section>
+
+<!-- capture -->
+<section id="vCapture" hidden>
+  <div class="card">
+    <h2>New plant <span class="muted" id="capSite"></span></h2>
+    <div class="muted">Growth stage</div>
+    <div class="chips" id="phenoChips">
+      <button class="chip" data-v="rosette">Rosette</button><button class="chip" data-v="bolting">Bolting</button>
+      <button class="chip" data-v="flowering">Flowering</button><button class="chip" data-v="seed">Seed</button>
+      <button class="chip" data-v="vegetative">Leaves only</button>
+    </div>
+    <div class="muted">Patch size</div>
+    <div class="chips" id="patchChips">
+      <button class="chip" data-v="single">Single plant</button><button class="chip" data-v="lt1">&lt; 1 m²</button>
+      <button class="chip" data-v="1to10">1–10 m²</button><button class="chip" data-v="gt10">&gt; 10 m²</button>
+    </div>
+    <div class="meter" id="meter"><span></span><span></span><span></span><span></span></div>
+    <div class="tiers"><span>Close-up</span><span>Side</span><span>Whole plant</span><span>Patch</span></div>
+    <p class="muted" id="meterMsg">Shot 1: flower, leaf or rosette close-up, filling the frame.</p>
+    <button class="big" id="shutter">📷 Take photo</button>
+    <input id="fileIn" type="file" accept="image/*" capture="environment" hidden>
+    <div class="thumbs" id="capThumbs"></div>
+  </div>
+  <div class="card" id="patchCard" hidden>
+    <h2>Patch outline</h2>
+    <p class="muted">Walk the edge of the patch and tap at each corner. Three corners minimum.</p>
+    <div class="row"><button class="btn primary" id="cornerBtn">Drop corner here</button><button class="btn" id="cornerUndo">Undo</button></div>
+    <p id="cornerMsg" class="muted">0 corners</p>
+  </div>
+  <div class="card">
+    <label class="small" for="knowSel">I know what it is (optional)</label>
+    <select id="knowSel"><option value="">Let the AI suggest</option></select>
+    <p></p>
+    <label class="small" for="capNotes">Notes (optional)</label>
+    <input id="capNotes" placeholder="e.g. along north lease edge, sprayed last year">
+  </div>
+  <div class="row"><button class="btn primary" id="capDone">Done with this plant</button><button class="btn" id="capCancel">Cancel</button></div>
+</section>
+
+<!-- confirm -->
+<section id="vConfirm" hidden>
+  <h2>Check AI suggestions</h2>
+  <p class="muted">You're standing next to it, so your call counts. Pick the right one, or "Not listed".</p>
+  <div id="confirmList"></div>
+  <button class="btn" data-home>Back</button>
+</section>
+
+<!-- outbox -->
+<section id="vOutbox" hidden>
+  <div class="card">
+    <h2>Outbox</h2>
+    <p id="outSummary"></p>
+    <p class="row"><button class="btn primary" id="syncNow">Send now</button><button class="btn" data-home>Back</button></p>
+    <p class="muted" id="storageNote"></p>
+    <ul class="list" id="outList"></ul>
+  </div>
+</section>
+
+<!-- scores -->
+<section id="vScores" hidden>
+  <div class="card">
+    <h2>Crew scores</h2>
+    <div class="row"><select id="scoreDays"><option value="">Season</option><option value="7">This week</option><option value="1">Today</option></select></div>
+    <table><thead><tr><th>Crew</th><th>Rank</th><th>Points</th><th>Plants</th></tr></thead><tbody id="scoreBody"></tbody></table>
+    <p class="muted">Points come from good data: different angles, mapped patches, correct calls, and species the dataset still needs. Points update after a senior reviews.</p>
+    <button class="btn" data-home>Back</button>
+  </div>
+</section>
+
+<!-- guide -->
+<section id="vGuide" hidden>
+  <div class="card">
+    <h2>Photo tips</h2>
+    <ol>
+      <li><b>Close-up:</b> flower head, leaf edge or rosette filling the frame.</li>
+      <li><b>Side view:</b> stem, hairs, how leaves attach.</li>
+      <li><b>Whole plant:</b> height and growth habit.</li>
+      <li><b>Patch:</b> step back to show how big the patch is.</li>
+    </ol>
+    <p>Look-alikes to watch: scentless chamomile vs pineappleweed (no white petals) and oxeye daisy (unlobed leaves); hawkweeds vs dandelion (one flower per hollow stem); Canada thistle vs nodding and bull thistle.</p>
+    <p>Not sure? Choose "Not listed" or "Ask a senior". A second look keeps the database clean.</p>
+    <p>Brush off boots and gear between leases so weed seed doesn't travel with you.</p>
+    <button class="btn" data-home>Back</button>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as core from './core.js';
+const $ = id => document.getElementById(id);
+const el = (t, a = {}, ...k) => { const e = document.createElement(t);
+  for (const [n, v] of Object.entries(a)) { if (n === 'class') e.className = v; else if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (v != null) e.setAttribute(n, v); }
+  for (const c of k) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c))); return e; };
+const views = ['vEnrol', 'vHome', 'vCapture', 'vConfirm', 'vOutbox', 'vScores', 'vGuide'];
+function show(v) { views.forEach(x => $(x).hidden = x !== v); window.scrollTo(0, 0); }
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = goHome);
+let toastT; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------------- GPS + compass ---------------- */
+let fix = null, heading = null, tilt = null, orientOn = false;
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(p => {
+    fix = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy_m: Math.round(p.coords.accuracy * 10) / 10,
+            elevation_m: p.coords.altitude != null ? Math.round(p.coords.altitude * 10) / 10 : null, at: Date.now() };
+    $('gpsChip').textContent = `GPS ±${Math.round(p.coords.accuracy)} m`; $('gpsChip').className = 'gps' + (p.coords.accuracy > 15 ? ' bad' : '');
+  }, () => { $('gpsChip').textContent = 'No GPS'; $('gpsChip').className = 'gps bad'; },
+  { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+}
+const freshFix = () => (fix && Date.now() - fix.at < 30000) ? fix : null;
+async function startOrientation() {
+  if (orientOn) return; orientOn = true;
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+  const ev = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(ev, e => {
+    const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0;
+    const h = core.headingFromOrientation(e, so); if (h != null) heading = h;
+    if (typeof e.beta === 'number') tilt = e.beta;
+  });
+}
+
+/* ---------------- photos: resize on the phone before queueing ---------------- */
+async function prepare(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  const scale = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+  const t = document.createElement('canvas'); const ts = 160 / Math.max(c.width, c.height);
+  t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  bmp.close && bmp.close();
+  return { blob, thumb: t.toDataURL('image/jpeg', 0.7) };
+}
+
+/* ---------------- sync badge ---------------- */
+async function refreshBadge() {
+  const { counts } = await core.outboxSummary();
+  const b = $('syncBadge');
+  if (counts.failed) { b.textContent = `${counts.failed} problem${counts.failed > 1 ? 's' : ''}`; b.className = 'warn'; }
+  else if (counts.unsent) { b.textContent = `${counts.unsent} to send`; b.className = navigator.onLine ? '' : 'warn'; }
+  else { b.textContent = 'All sent'; b.className = ''; }
+  const n = (await core.toConfirm()).length; $('confirmCount').textContent = n ? `(${n})` : '';
+}
+async function doSync(manual = false) {
+  const r = await core.sync();
+  if (r.stoppedBy === 'not-enrolled') { show('vEnrol'); return; }
+  if (manual) toast(r.online ? (r.sent ? `Sent ${r.sent}` : 'Nothing waiting') : 'No connection; will keep trying');
+  await refreshBadge();
+}
+$('syncBadge').onclick = () => openOutbox();
+window.addEventListener('online', () => doSync());
+setInterval(() => { if (navigator.onLine) doSync(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) doSync(); });
+
+/* ---------------- enrol ---------------- */
+$('enrolGo').onclick = async () => {
+  await core.setToken($('enrolCode').value);
+  const me = await core.whoAmI().catch(() => null);
+  if (!me) { $('enrolErr').textContent = 'That code did not work, or the server could not be reached (is Tailscale on?).'; return; }
+  await afterEnrol(me);
+};
+async function afterEnrol(me) {
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (_) {}
+  toast(`Set up for ${me.user}`); await core.refreshCatalog().catch(() => {}); goHome(); doSync();
+}
+
+/* ---------------- home ---------------- */
+async function goHome() {
+  show('vHome');
+  const sites = await core.recentSites(); const dl = $('siteList'); dl.replaceChildren(...sites.map(s => el('option', { value: s })));
+  if (!$('siteIn').value && sites[0]) $('siteIn').value = sites[0];
+  const me = await core.kvGet('me'); $('whoLine').textContent = me ? `Signed in as ${me.user}` : '';
+  const rd = await core.kvGet('readiness');
+  if (rd && rd.species) {
+    const need = rd.species.filter(s => s.priority.startsWith('HIGH') && s.status !== 'Not regulated').slice(0, 3);
+    $('focusBanner').hidden = !need.length;
+    $('focusBanner').textContent = need.length ? `Most wanted: ${need.map(s => s.common).join(', ')}. Extra points for these.` : '';
+  }
+  refreshBadge();
+}
+$('siteIn').addEventListener('change', () => { $('siteIn').value = core.sanitizeSiteId($('siteIn').value); });
+function requireSite() {
+  const s = core.sanitizeSiteId($('siteIn').value);
+  if (s === 'UNASSIGNED') { $('siteHint').textContent = 'Enter the site ID first.'; $('siteHint').className = 'err'; return null; }
+  $('siteHint').textContent = ''; $('siteIn').value = s; core.rememberSite(s); return s;
+}
+
+/* ---------------- capture ---------------- */
+let session = null, obsDraft = null, patch = null, shotsTaken = 0;
+function chipGroup(id, onPick) {
+  $(id).querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    $(id).querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); onPick(c.dataset.v); });
+}
+chipGroup('phenoChips', v => { obsDraft.phenology = v; if (shotsTaken) core.queueDetails(obsDraft.obs_uuid, { phenology: v }); });
+chipGroup('patchChips', v => { obsDraft.patch_class = v; $('patchCard').hidden = !(v === '1to10' || v === 'gt10');
+  if (shotsTaken) core.queueDetails(obsDraft.obs_uuid, { patch_class: v }); });
+
+$('goCapture').onclick = async () => {
+  const site = requireSite(); if (!site) return;
+  startOrientation();
+  session = new core.MultiAngleSession(4); patch = new core.PatchWalk(); shotsTaken = 0;
+  obsDraft = { obs_uuid: session.obs_uuid, site_id: site, record_type: 'OBSERVATION', phenology: 'unknown', patch_class: 'unknown' };
+  $('capSite').textContent = site; $('capThumbs').replaceChildren(); $('capNotes').value = ''; $('patchCard').hidden = true; $('cornerMsg').textContent = '0 corners';
+  document.querySelectorAll('#vCapture .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  const cat = await core.cachedCatalog(); const sel = $('knowSel'); sel.replaceChildren(el('option', { value: '' }, 'Let the AI suggest'));
+  (cat ? cat.species : []).slice().sort((a, b) => a.common.localeCompare(b.common)).forEach(s => sel.append(el('option', { value: s.latin }, `${s.common} (${s.latin})`)));
+  sel.append(el('option', { value: 'UNKNOWN' }, 'Not listed / not sure'));
+  paintMeter(); show('vCapture');
+};
+const tips = ['Shot 1: flower, leaf or rosette close-up, filling the frame.', 'Shot 2: side view showing stem and how leaves attach.',
+              'Shot 3: the whole plant, showing height and shape.', 'Shot 4: step back to show the patch.', 'Specimen complete. Add more if useful, or tap Done.'];
+function paintMeter() {
+  const on = Math.min(4, session.distinct);
+  [...$('meter').children].forEach((s, i) => s.classList.toggle('on', i < on));
+  $('meterMsg').textContent = tips[on];
+}
+$('shutter').onclick = () => { startOrientation(); $('fileIn').click(); };
+$('fileIn').onchange = async () => {
+  const f = $('fileIn').files[0]; $('fileIn').value = ''; if (!f) return;
+  const gps = freshFix();
+  let prepared; try { prepared = await prepare(f); } catch (e) { toast('Could not read that photo'); return; }
+  const r = session.record({ heading, tilt, lat: gps && gps.lat, lon: gps && gps.lon });
+  if (shotsTaken === 0) { const k = $('knowSel').value; obsDraft.crew_species_latin = k && k !== 'UNKNOWN' ? k : null; obsDraft.sentSpecies = obsDraft.crew_species_latin; }
+  obsDraft.notes = $('capNotes').value;
+  await core.queuePhoto({ obs: obsDraft, imageBlob: prepared.blob, thumb: prepared.thumb, fix: gps, angleIndex: r.angleIndex,
+                          orientation: { heading, tilt } });
+  shotsTaken += 1;
+  $('capThumbs').append(el('img', { src: prepared.thumb, alt: `shot ${r.angleIndex}` }));
+  paintMeter();
+  if (!gps) toast('Saved without GPS: the office will see "no GPS fix"');
+  else if (r.complete && r.counted) { toast('Specimen complete! +20'); navigator.vibrate && navigator.vibrate([60, 40, 60]); }
+  else if (r.counted) toast(`+${r.points}  New angle`);
+  else toast('Saved. Same angle as last: move or tilt for the next one');
+  doSync();
+};
+$('cornerBtn').onclick = () => {
+  const g = freshFix(); if (!g) { toast('Waiting for GPS'); return; }
+  if (g.accuracy_m > 15) toast(`GPS is ±${Math.round(g.accuracy_m)} m; corners may be rough`);
+  patch.add(g); $('cornerMsg').textContent = `${patch.corners.length} corner${patch.corners.length === 1 ? '' : 's'}` + (patch.valid ? ` · about ${patch.areaM2.toFixed(1)} m²` : '');
+};
+$('cornerUndo').onclick = () => { patch.undo(); $('cornerMsg').textContent = `${patch.corners.length} corners`; };
+$('capDone').onclick = async () => {
+  if (!shotsTaken) { toast('Take at least one photo'); return; }
+  const fields = {};
+  if ($('capNotes').value !== (obsDraft.notes || '')) fields.notes = $('capNotes').value;
+  if (patch.valid) fields.patch_coords_lonlat = patch.corners;
+  if (Object.keys(fields).length) await core.queueDetails(obsDraft.obs_uuid, fields);
+  const known = $('knowSel').value;
+  if (known && known !== 'UNKNOWN' && known !== obsDraft.sentSpecies) {
+    await core.queueScreen(obsDraft.obs_uuid, { species_latin: known });
+  }
+  if (known === 'UNKNOWN') {
+    const name = prompt('What do you think it is? (optional)') || '';
+    await core.queueScreen(obsDraft.obs_uuid, { species_latin: 'UNKNOWN', proposed_name: name, flag_for_sr: true });
+  }
+  toast(`Saved plant with ${shotsTaken} photo${shotsTaken > 1 ? 's' : ''}`); doSync(); goHome();
+};
+$('capCancel').onclick = () => { if (!shotsTaken || confirm('Photos already taken stay saved. Leave this plant?')) goHome(); };
+
+/* ---------------- clean site ---------------- */
+$('goClean').onclick = () => {
+  const site = requireSite(); if (!site) return;
+  if (!confirm(`Record that you walked ${site} and found no regulated weeds? Take one overview photo next.`)) return;
+  const inp = $('fileIn');
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.value = ''; inp.onchange = null; restoreFileHandler(); if (!f) return;
+    const p = await prepare(f);
+    await core.queuePhoto({ obs: { obs_uuid: core.uuid(), site_id: site, record_type: 'CLEAN_SITE',
+                                   notes: 'Walked site; no regulated weeds observed.' },
+                            imageBlob: p.blob, thumb: p.thumb, fix: freshFix() });
+    toast('Clean-site record saved'); doSync(); goHome();
+  };
+  inp.click();
+};
+const captureHandler = $('fileIn').onchange; function restoreFileHandler() { $('fileIn').onchange = captureHandler; }
+
+/* ---------------- confirm ---------------- */
+$('goConfirm').onclick = async () => { await core.sync().catch(() => {}); renderConfirm(); show('vConfirm'); };
+async function renderConfirm() {
+  const list = await core.toConfirm(); const box = $('confirmList'); box.replaceChildren();
+  if (!list.length) { box.append(el('div', { class: 'card' }, 'Nothing to check right now. Suggestions appear after photos are sent and the office computer has looked at them.')); return; }
+  for (const o of list) {
+    const s = o.server; const choose = async (body) => { await core.queueScreen(o.obs_uuid, body); toast('Thanks, noted'); doSync(); renderConfirm(); };
+    const card = el('div', { class: 'card confirm' }, o.thumb ? el('img', { src: o.thumb, alt: '' }) : null,
+      el('p', { class: 'muted' }, `${o.site_id} · ${new Date(o.created_at).toLocaleString()} · AI confidence: ${s.ai_confidence || '—'}`));
+    for (const c of (s.ai_top3 || []).filter((c, i) => i === 0 || c.probability >= 0.05)) {
+      card.append(el('button', { class: 'btn choice', onclick: () => choose({ species_latin: c.latin }) },
+        `${c.common}`, el('small', {}, `${c.latin} · ${c.status}`)));
+    }
+    card.append(el('button', { class: 'btn choice', onclick: () => { const n = prompt('Not listed. What do you think it is? (optional)'); if (n === null) return; choose({ species_latin: 'UNKNOWN', proposed_name: n, flag_for_sr: true }); } },
+      'Not listed', el('small', {}, 'Sends it to a senior with your note')));
+    card.append(el('button', { class: 'btn choice', onclick: () => choose({ species_latin: (s.ai_top3[0] || {}).latin || 'UNKNOWN', flag_for_sr: true, comment: 'crew unsure' }) },
+      'Not sure: ask a senior'));
+    box.append(card);
+  }
+}
+
+/* ---------------- outbox ---------------- */
+async function openOutbox() {
+  show('vOutbox');
+  const { counts, items } = await core.outboxSummary();
+  $('outSummary').textContent = `${counts.unsent} waiting to send · ${counts.failed} need attention · ${counts.done} sent (last 3 days)`;
+  let kept = null; try { kept = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (_) {}
+  $('storageNote').textContent = kept === false ? 'Tip: add FloraPlot to your home screen so the phone keeps unsent photos safe.' : '';
+  const ul = $('outList'); ul.replaceChildren();
+  const label = { photo: 'Photo', details: 'Plant details', screen: 'Species check' };
+  const stateTxt = { queued: 'Waiting', sending: 'Sending…', retry: 'Will retry', failed: 'Problem', done: 'Sent' };
+  for (const i of items.slice(0, 100)) {
+    const li = el('li', {}, el('b', {}, `${label[i.kind]} · ${stateTxt[i.state]}`),
+      el('div', { class: 'muted' }, `${i.payload.site_id || ''} ${new Date(i.created_at).toLocaleString()}`),
+      i.last_error ? el('div', { class: i.state === 'failed' ? 'err' : 'muted' }, i.last_error) : null);
+    if (i.state === 'failed') li.append(el('div', { class: 'row' },
+      el('button', { class: 'btn', onclick: async () => { await core.retryFailed(i.id); doSync(true); openOutbox(); } }, 'Try again'),
+      el('button', { class: 'btn', onclick: async () => { if (confirm('Delete this item from the phone?')) { await core.discardFailed(i.id); openOutbox(); } } }, 'Delete')));
+    ul.append(li);
+  }
+}
+$('goOutbox').onclick = openOutbox;
+$('syncNow').onclick = async () => { await doSync(true); openOutbox(); };
+
+/* ---------------- scores ---------------- */
+async function openScores() {
+  show('vScores'); const tb = $('scoreBody'); tb.replaceChildren(el('tr', {}, el('td', { colspan: 4 }, 'Loading…')));
+  try {
+    const token = await core.getToken(); const d = $('scoreDays').value;
+    const r = await fetch('/api/v1/leaderboard' + (d ? '?days=' + d : ''), { headers: { Authorization: 'Bearer ' + token } });
+    const { leaderboard } = await r.json(); const me = await core.kvGet('me');
+    tb.replaceChildren(...leaderboard.map(b => el('tr', { style: me && b.user === me.user ? 'font-weight:700' : null },
+      el('td', {}, b.user), el('td', {}, b.rank), el('td', {}, b.points), el('td', {}, b.observations))));
+  } catch (_) { tb.replaceChildren(el('tr', {}, el('td', { colspan: 4 }, 'Scores need a connection.'))); }
+}
+$('goScores').onclick = openScores; $('scoreDays').onchange = openScores;
+$('goGuide').onclick = () => show('vGuide');
+
+/* ---------------- start ---------------- */
+(async function start() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (await core.enrolFromHash(location.hash)) {
+    history.replaceState(null, '', location.pathname);
+    const me = await core.whoAmI().catch(() => null);
+    if (me) return afterEnrol(me);
+  }
+  if (!(await core.getToken()) || (await core.kvGet('needsEnrol'))) { show('vEnrol'); return; }
+  goHome();
+  core.whoAmI().catch(() => {}).then(me => { if (me === null) show('vEnrol'); });
+  doSync();
+})();
+</script>
+</body>
+</html>
