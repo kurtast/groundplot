@@ -308,7 +308,7 @@ def add_species(body: dict = Depends(json_body), who: dict = Depends(SENIOR),
     return {"added": s, "catalog_version": db.get_meta(conn, "catalog_version")}
 
 
-# ---------------------------------------------------------------- tagger (4090)
+# ---------------------------------------------------------------- tagger (GPU worker)
 
 @app.post("/api/v1/tagger/claim")
 def tagger_claim(body: dict = Depends(json_body), who: dict = Depends(TAGGER),

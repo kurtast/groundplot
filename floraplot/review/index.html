@@ -211,7 +211,7 @@ async function openItem(i){
   if(!o.photos.length)photos.append(el('p',{class:'muted'},'No photos.'));
   const ai=el('div',{});
   if(o.record_type==='CLEAN_SITE') ai.append(el('p',{},'Clean-site record: crew walked the site and found no regulated weeds.'));
-  else if(o.ai_status!=='DONE') ai.append(el('p',{class:'muted'},'Waiting for the tagger on the 4090.'));
+  else if(o.ai_status!=='DONE') ai.append(el('p',{class:'muted'},'Waiting for the AI tagger.'));
   else { ai.append(el('div',{},el('b',{},'AI: '),`${o.ai_species_common} · ${o.ai_confidence} confidence`));
     const t=el('ol',{class:'hist'}); o.ai_top3.forEach(c=>t.append(el('li',{},`${c.common} (${c.latin}) · ${Math.round(c.probability*100)}% vs other catalog species`))); ai.append(t); }
   const crew=o.crew_screened?`${o.crew_species_latin==='UNKNOWN'?'Not listed'+(o.crew_proposed_name?': '+o.crew_proposed_name:''):o.crew_species_latin} by ${o.crew_screened_by}${o.crew_flag_for_sr?' (flagged for senior)':''}`:'not checked by crew';

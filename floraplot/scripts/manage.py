@@ -44,6 +44,9 @@ def cmd_add_user(s, a):
     conn = _conn(s)
     with db.write_tx(conn):
         token = auth.add_user(conn, a.name, a.role)
+    if a.token_only:  # for scripts (start_dev.ps1)
+        print(token)
+        return
     print(f"\nUser '{a.name.lower()}' ({a.role}) is ready. Token (shown once, keep it private):\n\n  {token}\n")
     base = (a.url or "https://<server>.ts.net").rstrip("/")
     if a.role == "crew":
@@ -54,7 +57,7 @@ def cmd_add_user(s, a):
         print(f"Review page link:\n\n  {link}\n\nSeniors can also use the crew app: {base}/app/#enrol={token}\n")
     else:
         link = None
-        print("On the 4090, set:\n  FLORAPLOT_URL=" + base + "\n  FLORAPLOT_TAGGER_TOKEN=" + token + "\n")
+        print("Where the tagger runs, set:\n  FLORAPLOT_URL=http://127.0.0.1:8765   (same PC as the server; otherwise " + base + ")\n  FLORAPLOT_TAGGER_TOKEN=" + token + "\n")
     if link and a.qr:
         try:
             import qrcode
@@ -162,6 +165,7 @@ def main(argv=None):
     u.add_argument("--role", choices=auth.ROLES, required=True)
     u.add_argument("--url", help="server address, e.g. https://ryzen.your-tailnet.ts.net")
     u.add_argument("--qr", action="store_true", help="also save a QR code image of the setup link")
+    u.add_argument("--token-only", action="store_true", help="print just the token (for scripts)")
     sub.add_parser("list-users")
     r = sub.add_parser("revoke")
     r.add_argument("name")

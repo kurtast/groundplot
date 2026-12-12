@@ -2,15 +2,26 @@
 
 Private weed and plant photos for field crews.
 
-A crew member photographs a plant, even with no signal. The phone sends it to the office when it can. An AI suggestion (BioCLIP on the RTX 4090) comes back, and the crew confirms or corrects it on the spot. A senior reviewer signs off, and each site gets a one-click weed inspection PDF. Senior-approved photos become a clean training set for drone weed maps later.
+A crew member photographs a plant, even with no signal. The phone sends it to the office when it can. An AI suggestion (BioCLIP on the Ryzen's RTX 2080 Super) comes back, and the crew confirms or corrects it on the spot. A senior reviewer signs off, and each site gets a one-click weed inspection PDF. Senior-approved photos become a clean training set for drone weed maps later.
 
 FloraPlot is a separate app from GroundPlot. GroundPlot never sends photos anywhere; FloraPlot is built to send them, but only to your own server over your private Tailscale network.
 
 ```
- phones (crew app) ──HTTPS over Tailscale──▶ Ryzen: FloraPlot server ◀──HTTPS── 4090: BioCLIP tagger
-                                               │  floraplot.gpkg (QGIS)
- seniors (review page in a browser) ──────────▶│  photos/  training/  reports/
+ phones (crew app) ──HTTPS over Tailscale──▶ Ryzen (production, always on)
+ seniors (review page in a browser) ───────▶   FloraPlot server + floraplot.gpkg + photos
+                                               BioCLIP tagger on the RTX 2080 Super
+
+ RTX 4090 PC (development) ── its own dev copy with throwaway data; code goes to the Ryzen via git
 ```
+
+## Machines
+
+| Machine | Role |
+|---|---|
+| **Ryzen + RTX 2080 Super** | Production. Runs the server, holds the only real database and photos, runs the tagger. Always on. |
+| **RTX 4090 PC** | Development. Runs a separate dev copy (`scripts\start_dev.ps1`) with its own throwaway data. Later: training detectors and drone heatmaps. |
+
+The dev copy never points at the Ryzen's database. Changes reach production through git (see "Updating the Ryzen").
 
 ## What's in here
 
@@ -19,7 +30,7 @@ FloraPlot is a separate app from GroundPlot. GroundPlot never sends photos anywh
 | `server/` | FastAPI server: API, database, PDFs. Runs on the Ryzen box. |
 | `app/` | Crew phone app (installable web app, works offline). Served by the server at `/app/`. |
 | `review/` | Senior review page. Served at `/review/`. |
-| `tagger/` | BioCLIP worker for the 4090. Pulls photos from the server and posts scores back. |
+| `tagger/` | BioCLIP worker. Runs on the Ryzen's 2080 Super next to the server; pulls photos and posts scores back. |
 | `scripts/` | `manage.py` admin commands and Windows start/backup scripts. |
 | `species_catalog.json` | Starting species list with Alberta regulatory status (see "Species statuses" below). |
 | `CLAUDE.md` | Rules for changing the code (read by Claude Code). |
@@ -41,22 +52,46 @@ FloraPlot is a separate app from GroundPlot. GroundPlot never sends photos anywh
    ```powershell
    uv run --extra server python scripts/manage.py add-user kurt --role sr  --url https://ryzen.your-tailnet.ts.net
    uv run --extra server python scripts/manage.py add-user tech1 --role crew --url https://ryzen.your-tailnet.ts.net --qr
-   uv run --extra server python scripts/manage.py add-user gpu --role tagger --url https://ryzen.your-tailnet.ts.net
+   uv run --extra server python scripts/manage.py add-user tagger --role tagger
    ```
    Each command prints a token once. Crew members get a **phone setup link** (or a QR code with `--qr`). Open it on their phone with Tailscale on, then "Add to Home Screen". Lost phone? Run `manage.py revoke tech1`.
 
-## Set up the tagger (RTX 4090, once)
+## Set up the tagger (Ryzen's RTX 2080 Super, once)
+
+BioCLIP needs well under 2 GB of the card's 8 GB, and tags a photo in a fraction of a second.
 
 ```powershell
 uv run --extra tagger python -c "import torch; print(torch.cuda.is_available())"
 # if False, install the CUDA build of torch:
 uv pip install torch --index-url https://download.pytorch.org/whl/cu124
-$env:FLORAPLOT_URL = "https://ryzen.your-tailnet.ts.net"
+$env:FLORAPLOT_URL = "http://127.0.0.1:8765"          # same machine as the server
 $env:FLORAPLOT_TAGGER_TOKEN = "<tagger token>"
 powershell -ExecutionPolicy Bypass -File scripts\start_tagger.ps1
 ```
 
-The first run downloads the BioCLIP weights from Hugging Face. If the 4090 is off, photos simply wait: crews keep working, and suggestions arrive once it's back. To try BioCLIP 2, set `FLORAPLOT_MODEL=hf-hub:imageomics/bioclip-2`.
+The first run downloads the BioCLIP weights from Hugging Face. To try BioCLIP 2 (also fits on 8 GB), set `FLORAPLOT_MODEL=hf-hub:imageomics/bioclip-2`. To move the tagger to another PC later, run it there with `FLORAPLOT_URL` set to the Ryzen's `https://…ts.net` address. Nothing else changes.
+
+## Development on the RTX 4090
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start_dev.ps1
+```
+
+This starts a dev server on port 8766 with its own `dev_data\` folder, makes fresh dev logins, starts the tagger on the 4090, and prints links for the review page and crew app. The server reloads when you edit `server\`; refresh the browser after editing `app\` or `review\`.
+
+- **Test on a phone:** run `tailscale serve --bg --https=8443 8766` on the 4090 once, then open `https://<4090-name>.<tailnet>.ts.net:8443/app/#enrol=<dev crew token>`.
+- **Tests:** run them before pushing (see "Tests").
+- **Real data:** never point the dev copy at it. If you need realistic data, copy a backup snapshot into `dev_data\` (rename it `floraplot.gpkg`).
+
+## Updating the Ryzen
+
+```powershell
+git pull                                         # on the Ryzen, in the repo folder
+uv run --extra server python scripts/manage.py init   # applies any database additions, safe to re-run
+# restart start_server.ps1 and start_tagger.ps1
+```
+
+Take a backup first (`manage.py backup`). When `app\` changes, bump `CACHE` in `app\sw.js` so phones pick up the new version.
 
 ## Daily use
 

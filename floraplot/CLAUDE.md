@@ -5,7 +5,8 @@ FloraPlot is a private weed and plant photo system for field crews:
 - `app/`: crew phone app (PWA, no build step). `core.js` holds all storage and sync logic; `index.html` is the UI.
 - `review/`: senior review page (one HTML file, no build step).
 - `server/`: FastAPI server on the always-on Ryzen box. It is the only writer to the database.
-- `tagger/`: BioCLIP worker on the RTX 4090. It talks to the server over HTTPS and never touches the database.
+- `tagger/`: BioCLIP worker, normally on the same Ryzen (RTX 2080 Super). It talks to the server over HTTP(S) like any client and never touches the database.
+- Development happens on the RTX 4090 PC with `scripts/start_dev.ps1` and its own `dev_data/`. Never point dev at the production database.
 - `scripts/manage.py`: admin commands (users, backups, catalog, calibration).
 
 ## Data and coordinates

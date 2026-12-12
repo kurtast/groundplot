@@ -1,4 +1,4 @@
-"""FloraPlot BioCLIP tagger (runs on the RTX 4090 box).
+"""FloraPlot BioCLIP tagger (normally on the Ryzen's RTX 2080 Super, next to the server).
 
 It asks the FloraPlot server for photos that need tagging, downloads each one,
 scores it against every species in the current catalog, and posts back:
@@ -7,8 +7,8 @@ scores it against every species in the current catalog, and posts back:
 The server averages photos of the same plant and decides the confidence label,
 so the tagger holds no state and can be stopped or restarted any time.
 
-Usage (on the 4090):
-  set FLORAPLOT_URL=https://ryzen.your-tailnet.ts.net
+Usage:
+  set FLORAPLOT_URL=http://127.0.0.1:8765        (or the server's https://…ts.net address from another PC)
   set FLORAPLOT_TAGGER_TOKEN=...      (from: manage.py add-user gpu-tagger --role tagger)
   python tagger/tagger.py            (add --once to process what's waiting and exit)
 
